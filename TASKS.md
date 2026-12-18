@@ -1,7 +1,7 @@
 # IMS tasks
 
 Source of truth: [docs/SRS.md](docs/SRS.md).
-Current phase: **0 — Planning** (in progress on `docs/planning`).
+Current phase: **0 — Planning** (docs committed on `docs/planning`; exit check still needs SRS sign-off).
 `main` stays untouched until a release is accepted. Feature work merges into `develop`.
 
 ## Working rules
@@ -32,8 +32,8 @@ Current phase: **0 — Planning** (in progress on `docs/planning`).
 
 - [x] `docs: add SRS`
 - [x] `docs: add CLAUDE.md, TASKS.md and changelog`
-- [ ] `docs: add wireframes`
-- [ ] Exit: SRS treated as the working specification (draft dated 17 December 2026). Instructor or company sign-off is still open (SRS section 17).
+- [x] `docs: add wireframes`
+- [ ] Exit: SRS is in the repo as the working specification (draft dated 17 December 2026). Instructor or company sign-off is still open (SRS section 17).
 
 ## Open points (do not guess)
 
