@@ -20,6 +20,11 @@ local development only. Do not commit `.env` or put real secrets in it.
 Start local PostgreSQL with `docker compose up -d db`. Stop it with
 `docker compose down`; add `-v` only when you intend to remove the local database data.
 
+After configuring `DATABASE_URL` and `DIRECT_URL` in `.env`, apply development
+migrations with `npm run db:migrate`. Use `npm run db:deploy` for an existing
+migration set and `npm run db:seed` to seed the built-in roles. Database integration
+tests use `IMS_TEST_DATABASE_URL` and should point to a disposable test database.
+
 ## Project checks
 
 ```bash
