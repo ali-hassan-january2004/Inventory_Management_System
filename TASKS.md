@@ -1,7 +1,7 @@
 # IMS tasks
 
 Source of truth: [docs/SRS.md](docs/SRS.md).
-Current phase: **3 — Access** (in progress on `feature/auth`).
+Current phase: **3 — Access** (complete; merged into `develop`).
 `main` stays untouched until a release is accepted. Merge each approved phase branch into `develop` when that phase is complete, before starting the next phase.
 
 ## Working rules
@@ -17,8 +17,8 @@ Current phase: **3 — Access** (in progress on `feature/auth`).
 | ------------------------ | --------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------- |
 | 0 Planning               | `docs/planning`                               | none                         | complete for implementation; formal SRS sign-off remains open                |
 | 1 Setup                  | `chore/project-setup`                         | NFR-05, NFR-09               | implementation merged into `develop`; branch protection and hosted CI remain |
-| 2 Database core          | `feature/database-core`                       | BR-01, BR-02, BR-05          | implementation complete; merge into `develop`                                |
-| 3 Access                 | `feature/auth`                                | AUTH-01–08, AUD-01, AUD-02   | in progress                                                                  |
+| 2 Database core          | `feature/database-core`                       | BR-01, BR-02, BR-05          | implementation merged into `develop`                                         |
+| 3 Access                 | `feature/auth`                                | AUTH-01–08, AUD-01, AUD-02   | complete; merged into `develop`                                              |
 | 4 Master data            | `feature/master-data`                         | ORG-01–03, ITEM-01–03        | not started                                                                  |
 | 5 Stock                  | `feature/stock`                               | STK-01–06                    | not started                                                                  |
 | 6 Assets and allocation  | `feature/assets`, then `feature/allocation`   | AST-01–06, ALC-01–08         | not started                                                                  |
@@ -71,4 +71,4 @@ From SRS section 17, still to confirm with Finance and the company:
 - [x] Role protected routes, secure session cookie, CSRF checks, and immediate session revocation for disabled accounts.
 - [x] Transactional audit records, read-only audit access, and database enforcement of audit immutability.
 - [x] Login, forced password change, account administration, and audit log screens.
-- [ ] Exit: integration coverage and all local CI checks pass; merge `feature/auth` into `develop`.
+- [x] Exit: integration coverage and all local CI checks pass; merge `feature/auth` into `develop`.

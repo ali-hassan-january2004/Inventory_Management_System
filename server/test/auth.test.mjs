@@ -274,6 +274,36 @@ test(
           const listed = await call("/audit", { cookie: adminLogin.cookie });
           assert.equal(listed.response.status, 200);
           assert.ok(listed.data.total > 0);
+
+          const auditorPerson = await database.person.create({
+            data: { employeeCode: `U-${suffix}`, name: "Test Auditor" },
+          });
+          const auditor = await database.user.create({
+            data: {
+              personId: auditorPerson.id,
+              email: `auditor-${suffix}@example.test`,
+              passwordHash: await argon2.hash(password, {
+                type: argon2.argon2id,
+              }),
+              mustChangePassword: false,
+              roles: {
+                create: { roleId: roles.find((role) => role.code === "AU").id },
+              },
+            },
+          });
+          const auditorLogin = await login(auditor.email);
+          assert.equal(auditorLogin.response.status, 200);
+          assert.equal(
+            (await call("/audit", { cookie: auditorLogin.cookie })).response
+              .status,
+            200,
+          );
+          assert.equal(
+            (await call("/users", { cookie: auditorLogin.cookie })).response
+              .status,
+            403,
+          );
+
           const audit = await database.auditLog.findFirst({
             where: { actorId: admin.id },
           });
@@ -300,7 +330,7 @@ test(
           });
           assert.equal(crossOrigin.response.status, 403);
 
-          for (let attempt = 0; attempt < 8; attempt += 1) {
+          for (let attempt = 0; attempt < 7; attempt += 1) {
             const denied = await call("/auth/login", {
               method: "POST",
               body: { email: `missing-${attempt}@example.test`, password },
