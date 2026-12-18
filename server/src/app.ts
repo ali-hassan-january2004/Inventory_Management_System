@@ -2,8 +2,14 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
+import type { PrismaClient } from "./generated/prisma/client.js";
+import { env } from "./config/env.js";
+import { createPrismaClient } from "./lib/prisma.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { createAuditRouter } from "./modules/audit/routes.js";
+import { createAuthRouter } from "./modules/auth/routes.js";
 import { healthRouter } from "./modules/health/routes.js";
+import { createUsersRouter } from "./modules/users/routes.js";
 
 function clientDistPath(): string {
   const serverDir = path.resolve(
@@ -13,11 +19,19 @@ function clientDistPath(): string {
   return path.resolve(serverDir, "../client/dist");
 }
 
-export function createApp() {
+export function createApp(
+  database: PrismaClient = createPrismaClient(
+    env.DATABASE_URL ?? "postgresql://ims:ims@localhost:5432/ims?schema=public",
+  ),
+) {
   const app = express();
   app.disable("x-powered-by");
-  app.use(express.json());
+  app.set("trust proxy", env.NODE_ENV === "production" ? 1 : false);
+  app.use(express.json({ limit: "32kb" }));
   app.use("/api/v1", healthRouter);
+  app.use("/api/v1/auth", createAuthRouter(database));
+  app.use("/api/v1/users", createUsersRouter(database));
+  app.use("/api/v1/audit", createAuditRouter(database));
 
   const clientDist = clientDistPath();
   if (existsSync(clientDist)) {

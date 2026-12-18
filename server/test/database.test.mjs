@@ -57,13 +57,6 @@ test(
     }
 
     async function cleanupFixture(fixture) {
-      const movements = await prisma.stockMovement.findMany({
-        where: { itemId: fixture.item.id },
-        select: { id: true },
-      });
-      await prisma.auditLog.deleteMany({
-        where: { entityId: { in: movements.map((movement) => movement.id) } },
-      });
       await prisma.allocation.deleteMany({
         where: {
           OR: [

@@ -22,8 +22,13 @@ Start local PostgreSQL with `docker compose up -d db`. Stop it with
 
 After configuring `DATABASE_URL` and `DIRECT_URL` in `.env`, apply development
 migrations with `npm run db:migrate`. Use `npm run db:deploy` for an existing
-migration set and `npm run db:seed` to seed the built-in roles. Database integration
-tests use `IMS_TEST_DATABASE_URL` and should point to a disposable test database.
+migration set and `npm run db:seed` to seed the built-in roles. To bootstrap the
+first Super Admin, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` before seeding;
+that account must change its password on first sign in. Configure a random
+`SESSION_SECRET` of at least 32 characters for authenticated sessions.
+Database integration tests use `IMS_TEST_DATABASE_URL` and should point to a
+disposable test database. Authentication tests create account and audit fixtures
+that are intentionally retained because audit history is immutable.
 
 ## Project checks
 
