@@ -7,6 +7,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Added
 
+- Administrator managed accounts, Argon2id authentication, forced password changes, 15 minute lockouts, and eight hour idle sessions.
+- Role protected user administration and audit views, secure session and CSRF protections, immutable PostgreSQL audit history, and the related screens.
+- Authentication and authorization integration coverage for lockouts, access controls, session invalidation, CSRF, and audit immutability.
 - PostgreSQL database core with Prisma schema, initial migration, role seed, stock movement locking, and database constraint tests.
 - Software requirements specification at `docs/SRS.md` (version 1.0 draft, 17 December 2026).
 - Project rules in `CLAUDE.md` and the phase tracker in `TASKS.md`.
