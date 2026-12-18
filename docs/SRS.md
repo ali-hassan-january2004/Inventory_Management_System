@@ -541,15 +541,15 @@ digraph { rankdir=LR; node [shape=box style="rounded,filled" fillcolor="#eaf1fb"
 
 ```dot
 digraph { rankdir=LR; node [shape=box style=rounded];
- develop; phase1 [label="phase 1 branch"]; phaseN [label="next phase branch"];
+ develop; feature [label="phase branch"];
  release [label="release/v*"]; main; hot [label="hotfix/*"];
- develop->phase1 [label="branch"]; phase1->phaseN [label="next phase; carry prior work"];
- phaseN->develop [label="PR + CI; merge after all phases complete"];
+ develop->feature [label="branch each phase"];
+ feature->develop [label="PR + CI; merge when phase completes"];
  develop->release; release->main [label="PR + tag"];
  release->develop [label="merge fixes"]; main->hot; hot->main [label="PR"]; hot->develop [label="PR"]; }
 ```
 
-Phase branches are stacked in phase order: each new phase branch starts from the previous phase branch and includes its completed work. Open or update pull requests for review and CI as needed, but do not merge phase branches into `develop` until every planned phase is complete and approved. Then merge the phase branches into `develop` in phase order.
+Create each phase branch from `develop`. After its exit check passes and it is approved, merge it into `develop` before starting the next phase. Never merge phase branches into `main`; `main` receives accepted releases through the release process.
 
 Commit format: `type(scope): message` with types feat, fix, test, docs, chore, ci, refactor.
 
@@ -569,14 +569,15 @@ git push -u origin develop
 ## 14.3 Routine for every phase branch
 
 ```
-git checkout <previous-phase-branch>  # use develop for the first phase branch
+git checkout develop
+git pull origin develop
 git checkout -b <branch>
 # implement one step, run tests
 git add <changed files>
 git commit -m "<message from the phase table>"
 git push -u origin <branch>     # push after every commit
-# open/update a pull request for review and CI; keep phase branches unmerged
-# after every phase is complete, merge phase branches into develop in order
+# open a pull request into develop; wait for CI, review and approval
+# merge into develop after this phase exit check passes
 ```
 
 ## 14.4 Phases
