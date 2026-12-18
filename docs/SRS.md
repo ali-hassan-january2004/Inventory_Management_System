@@ -541,10 +541,15 @@ digraph { rankdir=LR; node [shape=box style="rounded,filled" fillcolor="#eaf1fb"
 
 ```dot
 digraph { rankdir=LR; node [shape=box style=rounded];
- feature [label="feature/*"]; develop; release [label="release/v*"]; main; hot [label="hotfix/*"];
- develop->feature [label="branch"]; feature->develop [label="PR + CI"]; develop->release; release->main [label="PR + tag"];
+ develop; feature [label="phase branch"];
+ release [label="release/v*"]; main; hot [label="hotfix/*"];
+ develop->feature [label="branch each phase"];
+ feature->develop [label="PR + CI; merge when phase completes"];
+ develop->release; release->main [label="PR + tag"];
  release->develop [label="merge fixes"]; main->hot; hot->main [label="PR"]; hot->develop [label="PR"]; }
 ```
+
+Create each phase branch from `develop`. After its exit check passes and it is approved, merge it into `develop` before starting the next phase. Never merge phase branches into `main`; `main` receives accepted releases through the release process.
 
 Commit format: `type(scope): message` with types feat, fix, test, docs, chore, ci, refactor.
 
@@ -561,7 +566,7 @@ git checkout -b develop
 git push -u origin develop
 ```
 
-## 14.3 Routine for every branch
+## 14.3 Routine for every phase branch
 
 ```
 git checkout develop
@@ -571,7 +576,8 @@ git checkout -b <branch>
 git add <changed files>
 git commit -m "<message from the phase table>"
 git push -u origin <branch>     # push after every commit
-# open a pull request into develop, wait for CI, review, merge
+# open a pull request into develop; wait for CI, review and approval
+# merge into develop after this phase exit check passes
 ```
 
 ## 14.4 Phases

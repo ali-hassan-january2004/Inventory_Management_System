@@ -1,32 +1,33 @@
 # IMS tasks
 
 Source of truth: [docs/SRS.md](docs/SRS.md).
-Current phase: **0 — Planning** (docs committed on `docs/planning`; exit check still needs SRS sign-off).
-`main` stays untouched until a release is accepted. Feature work merges into `develop`.
+Current phase: **1 — Setup** (working on `chore/project-setup`; local checks and CI are in place).
+`main` stays untouched until a release is accepted. Merge each approved phase branch into `develop` when that phase is complete, before starting the next phase.
 
 ## Working rules
 
 - One phase, one branch, commits in the order in SRS section 14.4.
+- Start each phase branch from `develop`. Merge it into `develop` after its exit check passes and it is approved; never merge phase branches into `main`.
 - A requirement is done only when the behaviour works and a test proves it.
 - Do not start the next phase until the current phase exit check passes and the developer approves it.
 
 ## Phase board
 
-| Phase | Branch | Requirements | Status |
-|---|---|---|---|
-| 0 Planning | `docs/planning` | none | in progress |
-| 1 Setup | `chore/project-setup` | NFR-05, NFR-09 | not started |
-| 2 Database core | `feature/database-core` | BR-01, BR-02, BR-05 | not started |
-| 3 Access | `feature/auth` | AUTH-01–08, AUD-01, AUD-02 | not started |
-| 4 Master data | `feature/master-data` | ORG-01–03, ITEM-01–03 | not started |
-| 5 Stock | `feature/stock` | STK-01–06 | not started |
-| 6 Assets and allocation | `feature/assets`, then `feature/allocation` | AST-01–06, ALC-01–08 | not started |
-| 7 Import and v1.0 | `feature/data-import`, `release/v1.0.0` | IMP-01, RPT-01, RPT-02 | not started |
-| 8 Requests and lifecycle | `feature/requests`, `feature/onboarding-exit` | REQ-01–06, EMP-01–05, NTF-01 | not started |
-| 9 Maintenance | `feature/maintenance` | MNT-01–05 | not started |
-| 10 Buying and licenses | `feature/procurement`, `feature/licenses` | PRC-01–07, LIC-01–04 | not started |
-| 11 Finance | `feature/finance`, `feature/reports` | FIN-01–03, DSP-01–02, RPT-03 | not started |
-| 12 Operation | `fix/*`, `hotfix/*` | — | not started |
+| Phase                    | Branch                                        | Requirements                 | Status                                                          |
+| ------------------------ | --------------------------------------------- | ---------------------------- | --------------------------------------------------------------- |
+| 0 Planning               | `docs/planning`                               | none                         | complete for implementation; formal SRS sign-off remains open   |
+| 1 Setup                  | `chore/project-setup`                         | NFR-05, NFR-09               | implementation complete; branch protection and hosted CI remain |
+| 2 Database core          | `feature/database-core`                       | BR-01, BR-02, BR-05          | not started                                                     |
+| 3 Access                 | `feature/auth`                                | AUTH-01–08, AUD-01, AUD-02   | not started                                                     |
+| 4 Master data            | `feature/master-data`                         | ORG-01–03, ITEM-01–03        | not started                                                     |
+| 5 Stock                  | `feature/stock`                               | STK-01–06                    | not started                                                     |
+| 6 Assets and allocation  | `feature/assets`, then `feature/allocation`   | AST-01–06, ALC-01–08         | not started                                                     |
+| 7 Import and v1.0        | `feature/data-import`, `release/v1.0.0`       | IMP-01, RPT-01, RPT-02       | not started                                                     |
+| 8 Requests and lifecycle | `feature/requests`, `feature/onboarding-exit` | REQ-01–06, EMP-01–05, NTF-01 | not started                                                     |
+| 9 Maintenance            | `feature/maintenance`                         | MNT-01–05                    | not started                                                     |
+| 10 Buying and licenses   | `feature/procurement`, `feature/licenses`     | PRC-01–07, LIC-01–04         | not started                                                     |
+| 11 Finance               | `feature/finance`, `feature/reports`          | FIN-01–03, DSP-01–02, RPT-03 | not started                                                     |
+| 12 Operation             | `fix/*`, `hotfix/*`                           | —                            | not started                                                     |
 
 ## Phase 0 checklist
 
@@ -45,3 +46,13 @@ From SRS section 17, still to confirm with Finance and the company:
 - Who fills each role.
 - Permission to host data on Neon, Cloudinary and Render.
 - Designation kits for onboarding (EMP-01, should-have).
+
+## Phase 1 checklist
+
+- [x] Client, server and shared TypeScript workspaces with strict compiler settings.
+- [x] `.env.example` documents local configuration; `.gitignore` excludes `.env` files.
+- [x] ESLint, Prettier, Node test runner and health endpoint test.
+- [x] Docker Compose PostgreSQL service for local development.
+- [x] Pull request CI runs lint, format check, typecheck, tests and build.
+- [x] Local app startup and health endpoint verified; local CI commands pass.
+- [ ] Exit: protect `main` and `develop` and confirm hosted CI is green. This requires GitHub repository settings.
