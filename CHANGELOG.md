@@ -7,6 +7,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Added
 
+- Department, people, location, category, and item APIs with role-based validation and audit records.
+- Master-data screens for organization and catalogue management, including category custom fields and deactivate-in-place controls.
+- Authenticated Cloudinary item photo uploads with JPG/PNG content checks, a 5 MB cap, and five-minute signed URLs.
 - Administrator managed accounts, Argon2id authentication, forced password changes, 15 minute lockouts, and eight hour idle sessions.
 - Role protected user administration and audit views, secure session and CSRF protections, immutable PostgreSQL audit history, and the related screens.
 - Authentication and authorization integration coverage for lockouts, access controls, session invalidation, CSRF, and audit immutability.

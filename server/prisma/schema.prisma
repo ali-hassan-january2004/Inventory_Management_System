@@ -182,6 +182,7 @@ model Category {
   ownerRoleId       String       @map("owner_role_id") @db.Uuid
   depreciationYears Int?         @map("depreciation_years")
   customFields      Json         @default("[]") @map("custom_fields") @db.JsonB
+  isActive          Boolean      @default(true) @map("is_active")
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   ownerRole         Role         @relation(fields: [ownerRoleId], references: [id], onDelete: Restrict)
@@ -200,6 +201,8 @@ model Item {
   unit         String          @default("each") @db.VarChar(40)
   reorderLevel Int             @default(0) @map("reorder_level")
   isActive     Boolean         @default(true) @map("is_active")
+  photoPublicId String?         @map("photo_public_id") @db.VarChar(255)
+  photoFormat   String?         @map("photo_format") @db.VarChar(16)
   createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   category     Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)

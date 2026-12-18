@@ -1,7 +1,7 @@
 # IMS tasks
 
 Source of truth: [docs/SRS.md](docs/SRS.md).
-Current phase: **3 — Access** (complete; merged into `develop`).
+Current phase: **4 — Master data** (complete; merged into `develop`).
 `main` stays untouched until a release is accepted. Merge each approved phase branch into `develop` when that phase is complete, before starting the next phase.
 
 ## Working rules
@@ -19,7 +19,7 @@ Current phase: **3 — Access** (complete; merged into `develop`).
 | 1 Setup                  | `chore/project-setup`                         | NFR-05, NFR-09               | implementation merged into `develop`; branch protection and hosted CI remain |
 | 2 Database core          | `feature/database-core`                       | BR-01, BR-02, BR-05          | implementation merged into `develop`                                         |
 | 3 Access                 | `feature/auth`                                | AUTH-01–08, AUD-01, AUD-02   | complete; merged into `develop`                                              |
-| 4 Master data            | `feature/master-data`                         | ORG-01–03, ITEM-01–03        | not started                                                                  |
+| 4 Master data            | `feature/master-data`                         | ORG-01–03, ITEM-01–03        | complete; merged into `develop`                                              |
 | 5 Stock                  | `feature/stock`                               | STK-01–06                    | not started                                                                  |
 | 6 Assets and allocation  | `feature/assets`, then `feature/allocation`   | AST-01–06, ALC-01–08         | not started                                                                  |
 | 7 Import and v1.0        | `feature/data-import`, `release/v1.0.0`       | IMP-01, RPT-01, RPT-02       | not started                                                                  |
@@ -72,3 +72,10 @@ From SRS section 17, still to confirm with Finance and the company:
 - [x] Transactional audit records, read-only audit access, and database enforcement of audit immutability.
 - [x] Login, forced password change, account administration, and audit log screens.
 - [x] Exit: integration coverage and all local CI checks pass; merge `feature/auth` into `develop`.
+
+## Phase 4 checklist
+
+- [x] Departments, people, and locations with validation and role-scoped access.
+- [x] Categories and items with owner-role controls, custom fields, and deactivate-in-place behavior.
+- [x] Private item photo upload with JPG/PNG validation, 5 MB limit, and expiring signed delivery URLs.
+- [x] Exit: master-data integration coverage and all local CI checks pass; merge `feature/master-data` into `develop`.

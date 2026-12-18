@@ -70,3 +70,104 @@ export const userListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().max(120).optional(),
 });
+
+const optionalUuidSchema = z.string().uuid().nullable().optional();
+const dateOnlySchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date")
+  .nullable()
+  .optional();
+
+export const departmentSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  headPersonId: optionalUuidSchema,
+});
+
+export const personSchema = z.object({
+  employeeCode: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1).max(200),
+  departmentId: optionalUuidSchema,
+  designation: z.string().trim().max(120).nullable().optional(),
+  type: z
+    .enum(["EMPLOYEE", "INTERN", "CONTRACTOR", "SUPPORT"])
+    .default("EMPLOYEE"),
+  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+  joinDate: dateOnlySchema,
+  endDate: dateOnlySchema,
+});
+
+export const locationSchema = z.object({
+  name: z.string().trim().min(1).max(160),
+  type: z.enum(["FLOOR", "ROOM", "STORE"]),
+  parentId: optionalUuidSchema,
+  departmentId: optionalUuidSchema,
+});
+
+export const customFieldSchema = z.object({
+  key: z
+    .string()
+    .trim()
+    .regex(/^[a-z][a-z0-9_]{0,39}$/),
+  label: z.string().trim().min(1).max(80),
+  type: z.enum(["TEXT", "NUMBER", "DATE", "BOOLEAN"]),
+  required: z.boolean().default(false),
+});
+
+const customFieldsSchema = z
+  .array(customFieldSchema)
+  .max(30)
+  .refine(
+    (fields) =>
+      new Set(fields.map((field) => field.key)).size === fields.length,
+    "Custom field keys must be unique",
+  );
+
+export const categorySchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  code: z.string().trim().min(1).max(64),
+  trackingType: z.enum(["ASSET", "QUANTITY"]),
+  returnable: z.boolean().default(false),
+  hasStorage: z.boolean().default(false),
+  ownerRoleCode: z.enum(["IT", "ST"]),
+  depreciationYears: z.number().int().positive().max(100).nullable().optional(),
+  customFields: customFieldsSchema.default([]),
+});
+
+export const categoryUpdateSchema = categorySchema
+  .partial()
+  .extend({
+    isActive: z.boolean().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Provide at least one field to update",
+  });
+
+export const itemSchema = z.object({
+  categoryId: z.string().uuid(),
+  name: z.string().trim().min(1).max(180),
+  brand: z.string().trim().max(120).nullable().optional(),
+  model: z.string().trim().max(120).nullable().optional(),
+  unit: z.string().trim().min(1).max(40).default("each"),
+  reorderLevel: z.number().int().min(0).max(2_147_483_647).default(0),
+});
+
+export const itemUpdateSchema = itemSchema
+  .partial()
+  .extend({
+    isActive: z.boolean().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Provide at least one field to update",
+  });
+
+export const masterDataListQuerySchema = userListQuerySchema.extend({
+  status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+  active: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+  type: z.enum(["FLOOR", "ROOM", "STORE"]).optional(),
+  categoryId: z.string().uuid().optional(),
+});
+
+export type CustomFieldDefinition = z.infer<typeof customFieldSchema>;

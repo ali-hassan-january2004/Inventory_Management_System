@@ -13,6 +13,22 @@ export const notFoundHandler: RequestHandler = (req, res) => {
 };
 
 export const errorHandler: ErrorRequestHandler = (_err, _req, res, _next) => {
+  if (
+    typeof _err === "object" &&
+    _err !== null &&
+    "type" in _err &&
+    _err.type === "entity.too.large"
+  ) {
+    res.status(413).json({
+      error: {
+        code: "payload_too_large",
+        message: "The request payload exceeds the allowed size",
+        fields: {},
+      },
+    });
+    return;
+  }
+
   if (_err instanceof HttpError) {
     res.status(_err.status).json({
       error: { code: _err.code, message: _err.message, fields: _err.fields },
