@@ -3,3 +3,5 @@ CHANGELOG.md
 CLAUDE.md
 docs/SRS.md
 docs/wireframes.md
+server/prisma/schema.prisma
+server/prisma/migrations/**

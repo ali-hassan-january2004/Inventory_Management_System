@@ -1,0 +1,315 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PersonType {
+  EMPLOYEE
+  INTERN
+  CONTRACTOR
+  SUPPORT
+}
+
+enum PersonStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum LocationType {
+  FLOOR
+  ROOM
+  STORE
+}
+
+enum TrackingType {
+  ASSET
+  QUANTITY
+}
+
+enum AssetStatus {
+  IN_STOCK
+  ASSIGNED
+  UNDER_REPAIR
+  LOST
+  RETIRED
+  DISPOSED
+}
+
+enum StockMovementType {
+  OPENING
+  RECEIPT
+  ISSUE
+  RETURN
+  ADJUSTMENT
+  WRITE_OFF
+}
+
+model Role {
+  id          String     @id @default(uuid()) @db.Uuid
+  code        String     @unique @db.VarChar(8)
+  name        String     @unique @db.VarChar(100)
+  description String?    @db.VarChar(500)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  users       UserRole[]
+  categories  Category[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId    String   @map("user_id") @db.Uuid
+  roleId    String   @map("role_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model Department {
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String       @unique @db.VarChar(120)
+  headPersonId String?      @map("head_person_id") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  head         Person?      @relation("DepartmentHead", fields: [headPersonId], references: [id], onDelete: Restrict)
+  people       Person[]     @relation("DepartmentPeople")
+  locations    Location[]
+  allocations  Allocation[]
+
+  @@map("departments")
+}
+
+model Person {
+  id                String       @id @default(uuid()) @db.Uuid
+  employeeCode      String       @unique @map("employee_code") @db.VarChar(64)
+  name              String       @db.VarChar(200)
+  departmentId      String?      @map("department_id") @db.Uuid
+  designation       String?      @db.VarChar(120)
+  type              PersonType   @default(EMPLOYEE)
+  status            PersonStatus @default(ACTIVE)
+  joinDate          DateTime?    @map("join_date") @db.Date
+  endDate           DateTime?    @map("end_date") @db.Date
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  department        Department?  @relation("DepartmentPeople", fields: [departmentId], references: [id], onDelete: Restrict)
+  headedDepartments Department[] @relation("DepartmentHead")
+  user              User?
+  personAllocations Allocation[] @relation("AllocationPerson")
+
+  @@index([departmentId])
+  @@index([status])
+  @@map("people")
+}
+
+model User {
+  id                 String          @id @default(uuid()) @db.Uuid
+  personId           String          @unique @map("person_id") @db.Uuid
+  email              String          @unique @db.VarChar(320)
+  passwordHash       String          @map("password_hash") @db.VarChar(255)
+  status             UserStatus      @default(ACTIVE)
+  mustChangePassword Boolean         @default(true) @map("must_change_password")
+  failedAttempts     Int             @default(0) @map("failed_attempts")
+  lockedUntil        DateTime?       @map("locked_until") @db.Timestamptz(3)
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  person             Person          @relation(fields: [personId], references: [id], onDelete: Restrict)
+  roles              UserRole[]
+  auditLogs          AuditLog[]
+  stockMovements     StockMovement[]
+  issuedAllocations  Allocation[]    @relation("AllocationIssuer")
+
+  @@map("users")
+}
+
+model Location {
+  id           String          @id @default(uuid()) @db.Uuid
+  name         String          @db.VarChar(160)
+  type         LocationType
+  parentId     String?         @map("parent_id") @db.Uuid
+  departmentId String?         @map("department_id") @db.Uuid
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  parent       Location?       @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children     Location[]      @relation("LocationTree")
+  department   Department?     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  assets       Asset[]
+  movements    StockMovement[]
+  stockLocks   StockLock[]
+  allocations  Allocation[]
+
+  @@index([parentId])
+  @@index([departmentId])
+  @@map("locations")
+}
+
+model Category {
+  id                String       @id @default(uuid()) @db.Uuid
+  name              String       @db.VarChar(120)
+  code              String       @unique @db.VarChar(64)
+  trackingType      TrackingType @map("tracking_type")
+  returnable        Boolean      @default(false)
+  hasStorage        Boolean      @default(false) @map("has_storage")
+  ownerRoleId       String       @map("owner_role_id") @db.Uuid
+  depreciationYears Int?         @map("depreciation_years")
+  customFields      Json         @default("[]") @map("custom_fields") @db.JsonB
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ownerRole         Role         @relation(fields: [ownerRoleId], references: [id], onDelete: Restrict)
+  items             Item[]
+
+  @@index([name])
+  @@map("categories")
+}
+
+model Item {
+  id           String          @id @default(uuid()) @db.Uuid
+  categoryId   String          @map("category_id") @db.Uuid
+  name         String          @db.VarChar(180)
+  brand        String?         @db.VarChar(120)
+  model        String?         @db.VarChar(120)
+  unit         String          @default("each") @db.VarChar(40)
+  reorderLevel Int             @default(0) @map("reorder_level")
+  isActive     Boolean         @default(true) @map("is_active")
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  category     Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  assets       Asset[]
+  movements    StockMovement[]
+  stockLocks   StockLock[]
+  allocations  Allocation[]
+
+  @@index([categoryId])
+  @@index([name])
+  @@index([isActive])
+  @@map("items")
+}
+
+model Asset {
+  id           String       @id @default(uuid()) @db.Uuid
+  itemId       String       @map("item_id") @db.Uuid
+  tag          String       @unique @db.VarChar(64)
+  serial       String?      @db.VarChar(160)
+  status       AssetStatus  @default(IN_STOCK)
+  condition    String?      @db.VarChar(80)
+  locationId   String?      @map("location_id") @db.Uuid
+  cost         Decimal?     @db.Decimal(14, 2)
+  purchaseDate DateTime?    @map("purchase_date") @db.Date
+  warrantyEnd  DateTime?    @map("warranty_end") @db.Date
+  wipedAt      DateTime?    @map("wiped_at") @db.Timestamptz(3)
+  attributes   Json         @default("{}") @db.JsonB
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  item         Item         @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  location     Location?    @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  allocations  Allocation[]
+
+  @@index([serial])
+  @@index([status])
+  @@index([itemId])
+  @@index([locationId])
+  @@map("assets")
+}
+
+model StockLock {
+  id         String   @id @default(uuid()) @db.Uuid
+  itemId     String   @map("item_id") @db.Uuid
+  locationId String   @map("location_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  item       Item     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([itemId, locationId])
+  @@map("stock_locks")
+}
+
+model StockMovement {
+  id            String            @id @default(uuid()) @db.Uuid
+  itemId        String            @map("item_id") @db.Uuid
+  locationId    String            @map("location_id") @db.Uuid
+  type          StockMovementType
+  quantity      Int
+  reason        String?           @db.VarChar(500)
+  referenceType String?           @map("reference_type") @db.VarChar(80)
+  referenceId   String?           @map("reference_id") @db.Uuid
+  actorId       String?           @map("actor_id") @db.Uuid
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  item          Item              @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  location      Location          @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  actor         User?             @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([itemId, locationId, createdAt])
+  @@index([locationId])
+  @@index([actorId])
+  @@map("stock_movements")
+}
+
+model Allocation {
+  id               String      @id @default(uuid()) @db.Uuid
+  assetId          String?     @map("asset_id") @db.Uuid
+  itemId           String?     @map("item_id") @db.Uuid
+  quantity         Int         @default(1)
+  personId         String?     @map("person_id") @db.Uuid
+  departmentId     String?     @map("department_id") @db.Uuid
+  locationId       String?     @map("location_id") @db.Uuid
+  issuedAt         DateTime    @default(now()) @map("issued_at") @db.Timestamptz(3)
+  issuedById       String?     @map("issued_by") @db.Uuid
+  acknowledgedAt   DateTime?   @map("acknowledged_at") @db.Timestamptz(3)
+  dueAt            DateTime?   @map("due_at") @db.Timestamptz(3)
+  returnedAt       DateTime?   @map("returned_at") @db.Timestamptz(3)
+  returnedQuantity Int         @default(0) @map("returned_quantity")
+  returnCondition  String?     @map("return_condition") @db.VarChar(80)
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  asset            Asset?      @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  item             Item?       @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  person           Person?     @relation("AllocationPerson", fields: [personId], references: [id], onDelete: Restrict)
+  department       Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  location         Location?   @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  issuer           User?       @relation("AllocationIssuer", fields: [issuedById], references: [id], onDelete: Restrict)
+
+  @@unique([assetId], where: raw("\"returned_at\" IS NULL AND \"asset_id\" IS NOT NULL"), map: "allocations_one_active_per_asset")
+  @@index([personId])
+  @@index([departmentId])
+  @@index([itemId])
+  @@index([locationId])
+  @@index([returnedAt])
+  @@map("allocations")
+}
+
+model AssetTagRegistry {
+  tag          String   @id @db.VarChar(64)
+  registeredAt DateTime @default(now()) @map("registered_at") @db.Timestamptz(3)
+
+  @@map("asset_tag_registry")
+}
+
+model AuditLog {
+  id       String   @id @default(uuid()) @db.Uuid
+  actorId  String?  @map("actor_id") @db.Uuid
+  action   String   @db.VarChar(100)
+  entity   String   @db.VarChar(100)
+  entityId String   @map("entity_id") @db.Uuid
+  before   Json?    @db.JsonB
+  after    Json?    @db.JsonB
+  at       DateTime @default(now()) @db.Timestamptz(3)
+  actor    User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, at])
+  @@index([entity, entityId, at])
+  @@map("audit_logs")
+}
