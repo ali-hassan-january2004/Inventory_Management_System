@@ -10,6 +10,11 @@ import { createAuditRouter } from "./modules/audit/routes.js";
 import { createAuthRouter } from "./modules/auth/routes.js";
 import { healthRouter } from "./modules/health/routes.js";
 import { createUsersRouter } from "./modules/users/routes.js";
+import { createMasterDataRouter } from "./modules/master-data/routes.js";
+import {
+  cloudinaryImageStorage,
+  type ImageStorage,
+} from "./modules/master-data/imageStorage.js";
 
 function clientDistPath(): string {
   const serverDir = path.resolve(
@@ -23,6 +28,7 @@ export function createApp(
   database: PrismaClient = createPrismaClient(
     env.DATABASE_URL ?? "postgresql://ims:ims@localhost:5432/ims?schema=public",
   ),
+  imageStorage: ImageStorage = cloudinaryImageStorage,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -32,6 +38,7 @@ export function createApp(
   app.use("/api/v1/auth", createAuthRouter(database));
   app.use("/api/v1/users", createUsersRouter(database));
   app.use("/api/v1/audit", createAuditRouter(database));
+  app.use("/api/v1", createMasterDataRouter(database, imageStorage));
 
   const clientDist = clientDistPath();
   if (existsSync(clientDist)) {

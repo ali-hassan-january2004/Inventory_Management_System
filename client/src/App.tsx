@@ -17,6 +17,7 @@ import {
 } from "./lib/api";
 import { ChangePasswordForm } from "./features/auth/ChangePasswordForm";
 import { LoginForm } from "./features/auth/LoginForm";
+import { MasterData } from "./features/master-data/MasterData";
 
 export function App() {
   const [user, setUser] = useState<AuthUser>();
@@ -74,9 +75,9 @@ function Workspace({
   user: AuthUser;
   onSignOut: () => Promise<void>;
 }) {
-  const [view, setView] = useState<"home" | "users" | "audit" | "password">(
-    "home",
-  );
+  const [view, setView] = useState<
+    "home" | "users" | "audit" | "password" | "master"
+  >("home");
   const isAdmin = user.roles.some((role) => role.code === "SA");
   const canAudit = isAdmin || user.roles.some((role) => role.code === "AU");
   const initials = user.name
@@ -128,6 +129,12 @@ function Workspace({
           <NavButton active={view === "home"} onClick={() => setView("home")}>
             Overview
           </NavButton>
+          <NavButton
+            active={view === "master"}
+            onClick={() => setView("master")}
+          >
+            Master data
+          </NavButton>
           {isAdmin && (
             <>
               <NavButton
@@ -154,6 +161,7 @@ function Workspace({
           </NavButton>
         </nav>
         <main className="min-w-0">
+          {view === "master" && <MasterData user={user} />}
           {view === "home" && (
             <Overview
               user={user}
