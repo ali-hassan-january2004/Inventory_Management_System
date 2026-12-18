@@ -1,7 +1,8 @@
 # IMS project rules
-Source of truth: docs/SRS.md. Current phase: 0 (update in TASKS.md).
+Source of truth: docs/SRS.md. Current phase is recorded in TASKS.md.
 Stack: React+Vite+TS+Tailwind, Express+TS, Prisma, PostgreSQL. Do not change it.
 - One phase and one branch at a time; wait for approval between phases.
+- Keep completed phase branches separate. Start each next phase branch from the previous phase branch so it includes prior work. After every phase is complete, merge the phase branches into `develop` in phase order.
 - State requirement IDs and files before coding.
 - Business rules live in services; validate input with Zod; check permissions on the server.
 - Stock and allocation changes use database transactions.

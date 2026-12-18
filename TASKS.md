@@ -2,11 +2,12 @@
 
 Source of truth: [docs/SRS.md](docs/SRS.md).
 Current phase: **1 — Setup** (working on `chore/project-setup`; local checks and CI are in place).
-`main` stays untouched until a release is accepted. Feature work merges into `develop`.
+`main` stays untouched until a release is accepted. Keep phase branches separate until all phases are complete, then merge them into `develop` in phase order.
 
 ## Working rules
 
 - One phase, one branch, commits in the order in SRS section 14.4.
+- Start each phase branch from the prior phase branch so it carries completed work forward. Do not merge phase branches into `develop` until every phase is complete; then merge them in phase order.
 - A requirement is done only when the behaviour works and a test proves it.
 - Do not start the next phase until the current phase exit check passes and the developer approves it.
 
