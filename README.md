@@ -1,1 +1,31 @@
-# Inventory_Management_System
+# Inventory Management System
+
+Web application for one software-house office. Requirements live in [docs/SRS.md](docs/SRS.md).
+
+## Local app
+
+```bash
+npm install
+npm run dev
+```
+
+- Web app: http://localhost:5173
+- API health: http://localhost:4000/api/v1/health
+
+`npm run build` then `npm start` serves the API and the built web app on port 4000.
+
+Copy `.env.example` to `.env` for local configuration. The example credentials are for
+local development only. Do not commit `.env` or put real secrets in it.
+
+Start local PostgreSQL with `docker compose up -d db`. Stop it with
+`docker compose down`; add `-v` only when you intend to remove the local database data.
+
+## Project checks
+
+```bash
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
+npm run build
+```
