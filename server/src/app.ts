@@ -12,6 +12,7 @@ import { healthRouter } from "./modules/health/routes.js";
 import { createUsersRouter } from "./modules/users/routes.js";
 import { createMasterDataRouter } from "./modules/master-data/routes.js";
 import { createStockRouter } from "./modules/stock/routes.js";
+import { createAssetRouter } from "./modules/assets/routes.js";
 import {
   cloudinaryImageStorage,
   type ImageStorage,
@@ -41,6 +42,7 @@ export function createApp(
   app.use("/api/v1/audit", createAuditRouter(database));
   app.use("/api/v1", createMasterDataRouter(database, imageStorage));
   app.use("/api/v1", createStockRouter(database));
+  app.use("/api/v1", createAssetRouter(database));
 
   const clientDist = clientDistPath();
   if (existsSync(clientDist)) {

@@ -235,3 +235,6 @@ export type StockCountInput = z.infer<typeof stockCountSchema>;
 export const stockCountIdSchema = z.string().uuid();
 
 export type StockCountId = z.infer<typeof stockCountIdSchema>;
+
+export * from "./assets.js";
+
