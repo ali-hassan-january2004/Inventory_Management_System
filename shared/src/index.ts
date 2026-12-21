@@ -171,3 +171,55 @@ export const masterDataListQuerySchema = userListQuerySchema.extend({
 });
 
 export type CustomFieldDefinition = z.infer<typeof customFieldSchema>;
+
+export const stockMovementTypeSchema = z.enum([
+  "OPENING",
+  "RECEIPT",
+  "ISSUE",
+  "RETURN",
+  "ADJUSTMENT",
+  "WRITE_OFF",
+]);
+
+export const stockMovementSchema = z
+  .object({
+    itemId: z.string().uuid(),
+    locationId: z.string().uuid(),
+    type: stockMovementTypeSchema,
+    quantity: z.number().int(),
+    reason: z.string().trim().max(500).optional(),
+    referenceType: z.string().trim().max(80).optional(),
+    referenceId: z.string().uuid().optional(),
+  })
+  .refine(
+    (value) => {
+      if (value.quantity === 0) return false;
+      if (
+        (value.type === "OPENING" ||
+          value.type === "RECEIPT" ||
+          value.type === "RETURN") &&
+        value.quantity <= 0
+      )
+        return false;
+      if (
+        (value.type === "ISSUE" || value.type === "WRITE_OFF") &&
+        value.quantity >= 0
+      )
+        return false;
+      if (
+        (value.type === "ADJUSTMENT" || value.type === "WRITE_OFF") &&
+        !value.reason?.trim()
+      )
+        return false;
+      return true;
+    },
+    "Quantity sign or reason does not match the movement type",
+  );
+
+export const stockMovementListQuerySchema = userListQuerySchema.extend({
+  itemId: z.string().uuid().optional(),
+  locationId: z.string().uuid().optional(),
+  type: stockMovementTypeSchema.optional(),
+});
+
+export type StockMovementListQuery = z.infer<typeof stockMovementListQuerySchema>;

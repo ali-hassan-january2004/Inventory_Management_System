@@ -1,4 +1,10 @@
-import type { PrismaClient } from "../../generated/prisma/client.js";
+import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import { HttpError } from "../../lib/httpError.js";
+import {
+  type StockMovementListQuery,
+  type userListQuerySchema,
+} from "@ims/shared";
+import type { z } from "zod";
 import type { StockMovementType } from "../../generated/prisma/enums.js";
 
 export type StockMovementInput = {
@@ -121,4 +127,147 @@ export async function getStockBalance(
   });
 
   return result._sum.quantity ?? 0;
+}
+
+type ListQuery = z.infer<typeof userListQuerySchema>;
+
+function contains(search: string) {
+  return { contains: search, mode: "insensitive" as const };
+}
+
+export async function listStock(database: PrismaClient, query: ListQuery) {
+  const groups = await database.stockMovement.groupBy({
+    by: ["itemId", "locationId"],
+    _sum: { quantity: true },
+  });
+  let rows = groups.map((group) => ({
+    itemId: group.itemId,
+    locationId: group.locationId,
+    balance: group._sum.quantity ?? 0,
+  }));
+  if (query.search) {
+    const term = query.search;
+    const itemIds = new Set(
+      (
+        await database.item.findMany({
+          where: { name: contains(term) },
+          select: { id: true },
+        })
+      ).map((item) => item.id),
+    );
+    const locationIds = new Set(
+      (
+        await database.location.findMany({
+          where: { name: contains(term) },
+          select: { id: true },
+        })
+      ).map((location) => location.id),
+    );
+    rows = rows.filter(
+      (row) => itemIds.has(row.itemId) || locationIds.has(row.locationId),
+    );
+  }
+  const itemIds = [...new Set(rows.map((row) => row.itemId))];
+  const locationIds = [...new Set(rows.map((row) => row.locationId))];
+  const items = await database.item.findMany({
+    where: { id: { in: itemIds } },
+    select: { id: true, name: true, unit: true, reorderLevel: true },
+  });
+  const locations = await database.location.findMany({
+    where: { id: { in: locationIds } },
+    select: { id: true, name: true, type: true },
+  });
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const locationById = new Map(
+    locations.map((location) => [location.id, location]),
+  );
+  const result = rows.map((row) => {
+    const item = itemById.get(row.itemId);
+    const location = locationById.get(row.locationId);
+    if (!item || !location) {
+      throw new HttpError(
+        500,
+        "stock_reference_missing",
+        "A stock movement references a missing item or location",
+      );
+    }
+    return {
+      itemId: row.itemId,
+      locationId: row.locationId,
+      item,
+      location,
+      balance: row.balance,
+    };
+  });
+  const skip = (query.page - 1) * query.limit;
+  return {
+    items: result.slice(skip, skip + query.limit),
+    page: query.page,
+    limit: query.limit,
+    total: result.length,
+  };
+}
+
+export async function listStockMovements(
+  database: PrismaClient,
+  query: StockMovementListQuery,
+) {
+  const where: Prisma.StockMovementWhereInput = {
+    ...(query.itemId ? { itemId: query.itemId } : {}),
+    ...(query.locationId ? { locationId: query.locationId } : {}),
+    ...(query.type ? { type: query.type } : {}),
+    ...(query.search
+      ? {
+          OR: [
+            { item: { name: contains(query.search) } },
+            { location: { name: contains(query.search) } },
+            { reason: contains(query.search) },
+          ],
+        }
+      : {}),
+  };
+  const [movements, total] = await Promise.all([
+    database.stockMovement.findMany({
+      where,
+      include: {
+        item: { select: { id: true, name: true } },
+        location: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      skip: (query.page - 1) * query.limit,
+      take: query.limit,
+    }),
+    database.stockMovement.count({ where }),
+  ]);
+  return {
+    items: movements.map((movement) => ({
+      id: movement.id,
+      itemId: movement.itemId,
+      locationId: movement.locationId,
+      type: movement.type,
+      quantity: movement.quantity,
+      reason: movement.reason,
+      referenceType: movement.referenceType,
+      referenceId: movement.referenceId,
+      actorId: movement.actorId,
+      createdAt: movement.createdAt,
+      item: movement.item,
+      location: movement.location,
+    })),
+    page: query.page,
+    limit: query.limit,
+    total,
+  };
+}
+
+export async function requireStockRefs(
+  database: PrismaClient,
+  input: StockMovementInput,
+) {
+  const item = await database.item.findUnique({ where: { id: input.itemId } });
+  if (!item) throw new HttpError(404, "item_not_found", "Item not found");
+  const location = await database.location.findUnique({
+    where: { id: input.locationId },
+  });
+  if (!location) throw new HttpError(404, "location_not_found", "Location not found");
 }
