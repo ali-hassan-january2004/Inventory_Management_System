@@ -237,4 +237,4 @@ export const stockCountIdSchema = z.string().uuid();
 export type StockCountId = z.infer<typeof stockCountIdSchema>;
 
 export * from "./assets.js";
-
+export * from "./allocations.js";
