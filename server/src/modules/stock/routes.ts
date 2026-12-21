@@ -1,5 +1,7 @@
 import { Router } from "express";
 import {
+  stockCountIdSchema,
+  stockCountSchema,
   stockMovementListQuerySchema,
   stockMovementSchema,
   userListQuerySchema,
@@ -10,7 +12,10 @@ import { authenticate, requireCsrf, requireRoles } from "../auth/session.js";
 import {
   InsufficientStockError,
   InvalidStockMovementError,
+  approveStockCount,
+  createStockCount,
   listStock,
+  listStockCounts,
   listStockMovements,
   recordStockMovement,
   requireStockRefs,
@@ -38,6 +43,24 @@ export function createStockRouter(database: PrismaClient) {
   router.get("/stock/movements", ...stockRead, async (req, res) => {
     const query = stockMovementListQuerySchema.parse(req.query);
     res.json(await listStockMovements(database, query));
+  });
+
+  router.get("/stock/counts", ...stockRead, async (_req, res) => {
+    res.json(await listStockCounts(database));
+  });
+
+  router.post("/stock/counts", ...stockWrite, async (req, res) => {
+    const actor = currentActor(req);
+    const input = stockCountSchema.parse(req.body);
+    const count = await createStockCount(database, actor.userId, input);
+    res.status(201).json(count);
+  });
+
+  router.post("/stock/counts/:id/approve", ...stockWrite, async (req, res) => {
+    const actor = currentActor(req);
+    const countId = stockCountIdSchema.parse(req.params.id);
+    const count = await approveStockCount(database, actor.userId, countId);
+    res.json(count);
   });
 
   router.post("/stock/movements", ...stockWrite, async (req, res) => {

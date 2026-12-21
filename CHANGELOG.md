@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ### Added
 
+- Stock module: movement APIs (opening, receipt, issue, return, adjustment, write-off), balance calculations derived from movements, negative-balance protection, adjustment/write-off reason rules, reorder alert notifications, and physical stock count workflow.
+- Stock workspace screens for balances, movement, counts review and approval for SA, IT, ST roles.
 - Department, people, location, category, and item APIs with role-based validation and audit records.
 - Master-data screens for organization and catalogue management, including category custom fields and deactivate-in-place controls.
 - Authenticated Cloudinary item photo uploads with JPG/PNG content checks, a 5 MB cap, and five-minute signed URLs.

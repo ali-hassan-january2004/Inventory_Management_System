@@ -223,3 +223,15 @@ export const stockMovementListQuerySchema = userListQuerySchema.extend({
 });
 
 export type StockMovementListQuery = z.infer<typeof stockMovementListQuerySchema>;
+
+export const stockCountSchema = z.object({
+  itemId: z.string().uuid(),
+  locationId: z.string().uuid(),
+  countedQuantity: z.number().int(),
+});
+
+export type StockCountInput = z.infer<typeof stockCountSchema>;
+
+export const stockCountIdSchema = z.string().uuid();
+
+export type StockCountId = z.infer<typeof stockCountIdSchema>;

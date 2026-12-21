@@ -1,7 +1,7 @@
 # IMS tasks
 
 Source of truth: [docs/SRS.md](docs/SRS.md).
-Current phase: **4 — Master data** (complete; merged into `develop`).
+Current phase: **5 — Stock** (complete; merged into `develop`).
 `main` stays untouched until a release is accepted. Merge each approved phase branch into `develop` when that phase is complete, before starting the next phase.
 
 ## Working rules
@@ -20,7 +20,7 @@ Current phase: **4 — Master data** (complete; merged into `develop`).
 | 2 Database core          | `feature/database-core`                       | BR-01, BR-02, BR-05          | implementation merged into `develop`                                         |
 | 3 Access                 | `feature/auth`                                | AUTH-01–08, AUD-01, AUD-02   | complete; merged into `develop`                                              |
 | 4 Master data            | `feature/master-data`                         | ORG-01–03, ITEM-01–03        | complete; merged into `develop`                                              |
-| 5 Stock                  | `feature/stock`                               | STK-01–06                    | not started                                                                  |
+| 5 Stock                  | `feature/stock`                               | STK-01–06                    | complete, merged to develop; tests and UI screens for balances, movements, counts implemented |
 | 6 Assets and allocation  | `feature/assets`, then `feature/allocation`   | AST-01–06, ALC-01–08         | not started                                                                  |
 | 7 Import and v1.0        | `feature/data-import`, `release/v1.0.0`       | IMP-01, RPT-01, RPT-02       | not started                                                                  |
 | 8 Requests and lifecycle | `feature/requests`, `feature/onboarding-exit` | REQ-01–06, EMP-01–05, NTF-01 | not started                                                                  |
@@ -79,3 +79,12 @@ From SRS section 17, still to confirm with Finance and the company:
 - [x] Categories and items with owner-role controls, custom fields, and deactivate-in-place behavior.
 - [x] Private item photo upload with JPG/PNG validation, 5 MB limit, and expiring signed delivery URLs.
 - [x] Exit: master-data integration coverage and all local CI checks pass; merge `feature/master-data` into `develop`.
+
+## Phase 5 checklist
+
+- [x] Stock movement APIs for opening, receipt, issue, return, adjustment, and write-off.
+- [x] Balance calculation derived from movements only, with negative-balance rejection and adjustment reason rules.
+- [x] Reorder-level stock visibility in stock balance views.
+- [x] Physical stock count open, entry, compare, and approval workflow.
+- [x] Stock workspace screens for balances, movement history, and count review for SA, IT, and ST roles.
+- [x] Exit: local build passes for shared, server, and client; branch ready for merge into `develop`.

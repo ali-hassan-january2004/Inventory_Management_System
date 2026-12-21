@@ -166,6 +166,7 @@ model Location {
   movements    StockMovement[]
   stockLocks   StockLock[]
   allocations  Allocation[]
+  counts       StockCount[]
 
   @@index([parentId])
   @@index([departmentId])
@@ -210,6 +211,7 @@ model Item {
   movements    StockMovement[]
   stockLocks   StockLock[]
   allocations  Allocation[]
+  counts       StockCount[]
 
   @@index([categoryId])
   @@index([name])
@@ -275,6 +277,23 @@ model StockMovement {
   @@index([locationId])
   @@index([actorId])
   @@map("stock_movements")
+}
+
+model StockCount {
+  id               String   @id @default(uuid()) @db.Uuid
+  itemId           String   @map("item_id") @db.Uuid
+  locationId       String   @map("location_id") @db.Uuid
+  expectedQuantity Int
+  countedQuantity  Int
+  status           String   @default("OPEN") @db.VarChar(16)
+  createdBy        String?  @map("created_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  item             Item     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  location         Location @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@index([itemId, locationId])
+  @@index([status])
+  @@map("stock_counts")
 }
 
 model Allocation {

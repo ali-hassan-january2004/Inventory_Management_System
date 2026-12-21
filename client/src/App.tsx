@@ -18,6 +18,7 @@ import {
 import { ChangePasswordForm } from "./features/auth/ChangePasswordForm";
 import { LoginForm } from "./features/auth/LoginForm";
 import { MasterData } from "./features/master-data/MasterData";
+import { StockWorkspace } from "./features/stock/StockWorkspace";
 
 export function App() {
   const [user, setUser] = useState<AuthUser>();
@@ -75,8 +76,9 @@ function Workspace({
   user: AuthUser;
   onSignOut: () => Promise<void>;
 }) {
+  const isStore = user.roles.some((role) => ["ST", "IT"].includes(role.code));
   const [view, setView] = useState<
-    "home" | "users" | "audit" | "password" | "master"
+    "home" | "users" | "audit" | "password" | "master" | "stock"
   >("home");
   const isAdmin = user.roles.some((role) => role.code === "SA");
   const canAudit = isAdmin || user.roles.some((role) => role.code === "AU");
@@ -135,6 +137,11 @@ function Workspace({
           >
             Master data
           </NavButton>
+          {isStore && (
+            <NavButton active={view === "stock"} onClick={() => setView("stock")}>
+              Stock
+            </NavButton>
+          )}
           {isAdmin && (
             <>
               <NavButton
@@ -169,6 +176,7 @@ function Workspace({
               onAudit={() => setView("audit")}
             />
           )}
+          {view === "stock" && isStore && <StockWorkspace />}
           {view === "users" && isAdmin && <UserManagement />}
           {view === "audit" && canAudit && <AuditViewer />}
           {view === "password" && (

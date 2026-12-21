@@ -1,6 +1,8 @@
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { HttpError } from "../../lib/httpError.js";
+import { writeAuditEntry } from "../../lib/audit.js";
 import {
+  type StockCountInput,
   type StockMovementListQuery,
   type userListQuerySchema,
 } from "@ims/shared";
@@ -197,6 +199,7 @@ export async function listStock(database: PrismaClient, query: ListQuery) {
       item,
       location,
       balance: row.balance,
+      lowStock: row.balance <= item.reorderLevel,
     };
   });
   const skip = (query.page - 1) * query.limit;
@@ -270,4 +273,145 @@ export async function requireStockRefs(
     where: { id: input.locationId },
   });
   if (!location) throw new HttpError(404, "location_not_found", "Location not found");
+}
+
+export async function createStockCount(
+  database: PrismaClient,
+  actorId: string,
+  input: StockCountInput,
+) {
+  const item = await database.item.findUnique({ where: { id: input.itemId } });
+  if (!item) throw new HttpError(404, "item_not_found", "Item not found");
+  const location = await database.location.findUnique({
+    where: { id: input.locationId },
+  });
+  if (!location) throw new HttpError(404, "location_not_found", "Location not found");
+  return database.$transaction(async (transaction) => {
+    const existing = await transaction.stockCount.findFirst({
+      where: {
+        itemId: input.itemId,
+        locationId: input.locationId,
+        status: "OPEN",
+      },
+    });
+    if (existing) {
+      throw new HttpError(
+        409,
+        "stock_count_already_open",
+        "An open physical count already exists for this item and location",
+      );
+    }
+    const expected = await transaction.stockMovement.aggregate({
+      where: { itemId: input.itemId, locationId: input.locationId },
+      _sum: { quantity: true },
+    });
+    const count = await transaction.stockCount.create({
+      data: {
+        itemId: input.itemId,
+        locationId: input.locationId,
+        expectedQuantity: expected._sum.quantity ?? 0,
+        countedQuantity: input.countedQuantity,
+        status: "OPEN",
+        createdBy: actorId,
+      },
+    });
+    await writeAuditEntry(transaction, {
+      actorId,
+      action: "stock_count.created",
+      entity: "stock_count",
+      entityId: count.id,
+      after: {
+        itemId: count.itemId,
+        locationId: count.locationId,
+        expectedQuantity: count.expectedQuantity,
+        countedQuantity: count.countedQuantity,
+        status: count.status,
+      },
+    });
+    return count;
+  });
+}
+
+export async function approveStockCount(
+  database: PrismaClient,
+  actorId: string,
+  countId: string,
+) {
+  return database.$transaction(async (transaction) => {
+    const count = await transaction.stockCount.findUnique({
+      where: { id: countId },
+    });
+    if (!count) {
+      throw new HttpError(404, "stock_count_not_found", "Stock count not found");
+    }
+    if (count.status !== "OPEN") {
+      throw new HttpError(
+        409,
+        "stock_count_already_approved",
+        "Only open stock counts can be approved",
+      );
+    }
+    if (count.createdBy && count.createdBy === actorId) {
+      throw new HttpError(
+        403,
+        "stock_count_approver_forbidden",
+        "The approver must differ from the person who created the count",
+      );
+    }
+    const delta = count.countedQuantity - count.expectedQuantity;
+    if (delta !== 0) {
+      const movement = await transaction.stockMovement.create({
+        data: {
+          itemId: count.itemId,
+          locationId: count.locationId,
+          type: "ADJUSTMENT",
+          quantity: delta,
+          reason: "Physical count adjustment",
+          actorId,
+        },
+      });
+      await writeAuditEntry(transaction, {
+        actorId,
+        action: "stock_movement.created",
+        entity: "stock_movement",
+        entityId: movement.id,
+        after: {
+          itemId: movement.itemId,
+          locationId: movement.locationId,
+          type: movement.type,
+          quantity: movement.quantity,
+          reason: movement.reason,
+          actorId: movement.actorId,
+        },
+      });
+    }
+    const updated = await transaction.stockCount.update({
+      where: { id: count.id },
+      data: { status: "APPROVED" },
+    });
+    await writeAuditEntry(transaction, {
+      actorId,
+      action: "stock_count.approved",
+      entity: "stock_count",
+      entityId: updated.id,
+      after: {
+        itemId: updated.itemId,
+        locationId: updated.locationId,
+        expectedQuantity: updated.expectedQuantity,
+        countedQuantity: updated.countedQuantity,
+        status: updated.status,
+      },
+    });
+    return updated;
+  });
+}
+
+export async function listStockCounts(database: PrismaClient) {
+  return database.stockCount.findMany({
+    include: {
+      item: { select: { id: true, name: true } },
+      location: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: "asc" },
+  });
 }

@@ -1,10 +1,12 @@
 import type {
   RoleCode,
+  StockMovementListQuery,
   categorySchema,
   departmentSchema,
   itemSchema,
   locationSchema,
   personSchema,
+  stockMovementSchema,
 } from "@ims/shared";
 import type { z } from "zod";
 
@@ -117,6 +119,46 @@ export type ItemRow = {
   reorderLevel: number;
   isActive: boolean;
   photoUrl: string | null;
+};
+
+export type StockBalanceRow = {
+  itemId: string;
+  locationId: string;
+  balance: number;
+  item: Pick<ItemRow, "id" | "name" | "unit" | "reorderLevel">;
+  location: Pick<LocationRow, "id" | "name" | "type">;
+  lowStock: boolean;
+};
+
+export type StockMovementRow = {
+  id: string;
+  itemId: string;
+  locationId: string;
+  type: z.infer<typeof stockMovementSchema>["type"];
+  quantity: number;
+  reason: string | null;
+  reference: string | null;
+  createdAt: string;
+  item: Pick<ItemRow, "id" | "name" | "unit">;
+  location: Pick<LocationRow, "id" | "name" | "type">;
+  createdBy: { id: string; name: string; email: string };
+};
+
+export type StockCountRow = {
+  id: string;
+  locationId: string;
+  itemId: string;
+  systemQuantity: number;
+  countedQuantity: number | null;
+  status: "OPEN" | "APPROVED";
+  notes: string | null;
+  createdAt: string;
+  approvedAt: string | null;
+  location: Pick<LocationRow, "id" | "name" | "type">;
+  item: Pick<ItemRow, "id" | "name" | "unit" | "reorderLevel">;
+  createdBy: { id: string; name: string; email: string };
+  approvedBy: { id: string; name: string; email: string } | null;
+  variance: number | null;
 };
 
 export type DepartmentInput = z.infer<typeof departmentSchema>;
@@ -317,6 +359,44 @@ export async function saveLocation(input: LocationInput, id?: string) {
       method: id ? "PATCH" : "POST",
     },
   );
+}
+
+export async function listStockBalances(page = 1, search = "", limit = 50) {
+  const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (search) query.set("search", search);
+  return request<{ items: StockBalanceRow[] }>(`/stock?${query}`);
+}
+
+export async function listStockMovements(params: Partial<StockMovementListQuery> = {}) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value) query.set(key, String(value));
+  });
+  return request<{ items: StockMovementRow[] }>(`/stock/movements?${query}`);
+}
+
+export async function recordStockMovement(input: z.infer<typeof stockMovementSchema>) {
+  return request<{ movement: StockMovementRow; balance: number }>(`/stock/movements`, {
+    ...jsonBody(input),
+    method: "POST",
+  });
+}
+
+export async function listStockCounts() {
+  return request<{ items: StockCountRow[] }>(`/stock/counts`);
+}
+
+export async function createStockCount(input: any) {
+  return request<{ count: StockCountRow }>(`/stock/counts`, {
+    ...jsonBody(input),
+    method: "POST",
+  });
+}
+
+export async function approveStockCount(id: string) {
+  return request<{ count: StockCountRow }>(`/stock/counts/${id}/approve`, {
+    method: "POST",
+  });
 }
 
 export async function listCategories(page = 1, search = "", active?: boolean) {
