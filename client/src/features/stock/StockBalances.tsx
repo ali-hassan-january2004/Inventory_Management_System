@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { listStockBalances } from "../../lib/api";
+import { listStockBalances, type StockBalanceRow } from "../../lib/api";
 
 export default function StockBalances() {
-  const [balances, setBalances] = useState<any[]>([]);
+  const [balances, setBalances] = useState<StockBalanceRow[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -29,10 +29,10 @@ export default function StockBalances() {
         <tbody>
           {balances.map((row) => (
             <tr key={row.itemId + row.locationId}>
-              <td>{row.itemName}</td>
-              <td>{row.locationName}</td>
+              <td>{row.item.name}</td>
+              <td>{row.location.name}</td>
               <td>{row.balance}</td>
-              <td>{row.reorderLevel}</td>
+              <td>{row.item.reorderLevel}</td>
             </tr>
           ))}
         </tbody>

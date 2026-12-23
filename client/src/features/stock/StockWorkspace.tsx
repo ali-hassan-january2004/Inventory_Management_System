@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { listStockBalances, listStockMovements, listStockCounts } from "../../lib/api";
+import { listStockBalances, listStockMovements, listStockCounts, type StockBalanceRow, type StockMovementRow, type StockCountRow } from "../../lib/api";
 
 export function StockWorkspace() {
   const [tab, setTab] = useState<"balances"|"movements"|"counts">("balances");
@@ -20,7 +20,7 @@ export function StockWorkspace() {
 }
 
 function StockBalances() {
-  const [balances, setBalances] = useState<any[]>([]);
+  const [balances, setBalances] = useState<StockBalanceRow[]>([]);
   useEffect(() => {
     listStockBalances().then(({items}) => setBalances(items));
   }, []);
@@ -46,7 +46,7 @@ function StockBalances() {
 }
 
 function StockMovements() {
-  const [movements, setMovements] = useState<any[]>([]);
+  const [movements, setMovements] = useState<StockMovementRow[]>([]);
   useEffect(() => {
     listStockMovements().then(({items}) => setMovements(items));
   }, []);
@@ -64,7 +64,7 @@ function StockMovements() {
 }
 
 function StockCounts() {
-  const [counts, setCounts] = useState<any[]>([]);
+  const [counts, setCounts] = useState<StockCountRow[]>([]);
   useEffect(() => {
     listStockCounts().then(({items}) => setCounts(items));
   }, []);

@@ -1,5 +1,7 @@
 import type {
   RoleCode,
+  assetSchema,
+  assetStatusTransitionSchema,
   StockMovementListQuery,
   categorySchema,
   departmentSchema,
@@ -7,6 +9,7 @@ import type {
   locationSchema,
   personSchema,
   stockMovementSchema,
+  stockCountSchema,
 } from "@ims/shared";
 import type { z } from "zod";
 
@@ -386,7 +389,7 @@ export async function listStockCounts() {
   return request<{ items: StockCountRow[] }>(`/stock/counts`);
 }
 
-export async function createStockCount(input: any) {
+export async function createStockCount(input: z.infer<typeof stockCountSchema>) {
   return request<{ count: StockCountRow }>(`/stock/counts`, {
     ...jsonBody(input),
     method: "POST",
@@ -487,4 +490,68 @@ export async function removeItemPhoto(id: string) {
   await request<void>(`/items/${encodeURIComponent(id)}/photo`, {
     method: "DELETE",
   });
+}
+
+export type MyAllocation = {
+  id: string;
+  quantity: number;
+  issuedAt: string;
+  dueAt: string | null;
+  returnedAt: string | null;
+  acknowledgedAt: string | null;
+  asset?: { tag: string; item?: { name: string } } | null;
+  item?: { name: string } | null;
+  department?: { name: string } | null;
+};
+
+export async function listMyItems() {
+  return request<{ items: MyAllocation[]; total: number }>("/my-items");
+}
+
+export type AssetInput = z.infer<typeof assetSchema>;
+export type AssetRow = AssetInput & { id: string; status: string; item: ItemRow; location: LocationRow | null; createdAt: string };
+export async function listAssets(search = "") {
+  const query = new URLSearchParams({ page: "1", limit: "100" });
+  if (search) query.set("search", search);
+  return request<{ items: AssetRow[]; total: number }>(`/assets?${query}`);
+}
+export async function saveAsset(input: AssetInput) {
+  return request<{ asset: AssetRow }>("/assets", { ...jsonBody(input), method: "POST" });
+}
+export async function getAsset(id: string) {
+  return request<{ asset: AssetRow }>(`/assets/${encodeURIComponent(id)}`);
+}
+export async function getAssetHistory(id: string) {
+  return request<{ audits: AuditRow[]; allocations: Array<Record<string, unknown>> }>(`/assets/${encodeURIComponent(id)}/history`);
+}
+export async function changeAssetStatus(id: string, input: z.infer<typeof assetStatusTransitionSchema>) {
+  return request<{ asset: AssetRow }>(`/assets/${encodeURIComponent(id)}/status`, { ...jsonBody(input), method: "PATCH" });
+}
+export async function saveAssetComponent(id: string, input: { action: "INSTALL" | "REMOVE"; name: string; serial?: string; notes?: string }) {
+  return request<{ asset: AssetRow }>(`/assets/${encodeURIComponent(id)}/components`, { ...jsonBody(input), method: "POST" });
+}
+export async function recordAssetWipe(id: string) {
+  return request<{ asset: AssetRow }>(`/assets/${encodeURIComponent(id)}/wipe`, { ...jsonBody({}), method: "POST" });
+}
+export type AllocationRow = MyAllocation & { assetId: string | null; itemId: string | null; returnedQuantity: number; personId: string | null; departmentId: string | null; returnCondition: string | null };
+export async function listAllocations() {
+  return request<{ items: AllocationRow[]; total: number }>("/allocations?status=active&limit=100");
+}
+export async function issueAllocation(input: { assetId?: string; itemId?: string; quantity?: number; personId?: string; departmentId?: string; dueAt?: string }) {
+  return request<AllocationRow>("/allocations", { ...jsonBody(input), method: "POST" });
+}
+export async function acknowledgeAllocation(id: string, signature?: string) {
+  return request<AllocationRow>(`/allocations/${id}/acknowledge`, { ...jsonBody({ signature }), method: "POST" });
+}
+export async function returnAllocation(id: string, condition: string, returnedQuantity = 1) {
+  return request<AllocationRow>(`/allocations/${id}/return`, { ...jsonBody({ condition, returnedQuantity }), method: "POST" });
+}
+export async function transferAllocation(id: string, input: { toPersonId?: string; toDepartmentId?: string }) {
+  return request<AllocationRow>(`/allocations/${id}/transfer`, { ...jsonBody(input), method: "POST" });
+}
+export async function reportAllocationLoss(id: string, notes: string) {
+  return request<AllocationRow>(`/allocations/${id}/loss`, { ...jsonBody({ notes }), method: "POST" });
+}
+export async function approveAllocationLoss(id: string) {
+  return request<AllocationRow>(`/allocations/${id}/loss/approve`, { ...jsonBody({}), method: "POST" });
 }

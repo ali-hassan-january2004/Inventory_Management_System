@@ -11,6 +11,7 @@ import { HttpError } from "../../lib/httpError.js";
 import { authenticate, requireCsrf, requireRoles } from "../auth/session.js";
 import {
   acknowledgeAllocation,
+  approveAllocationLoss,
   createAllocation,
   listAllocations,
   recordAllocationLoss,
@@ -21,9 +22,15 @@ import {
 function currentActor(req: { auth?: { userId: string } }) {
   const userId = req.auth?.userId;
   if (!userId) {
-    throw new HttpError(401, "Authentication required");
+    throw new HttpError(401, "unauthenticated", "Authentication required");
   }
   return userId;
+}
+
+function allocationId(req: { params: Record<string, string | string[] | undefined> }): string {
+  const id = req.params.id;
+  if (typeof id !== "string") throw new HttpError(400, "invalid_id", "ID must be a string");
+  return id;
 }
 
 export function createAllocationRouter(database: PrismaClient) {
@@ -34,7 +41,7 @@ export function createAllocationRouter(database: PrismaClient) {
   router.post(
     "/allocations",
     requireCsrf,
-    requireRoles(database, ["ADMIN", "ASSET_MANAGER", "STORE_KEEPER"]),
+    requireRoles("SA", "IT", "ST"),
     async (req, res, next) => {
       try {
         const actorId = currentActor(req);
@@ -50,12 +57,11 @@ export function createAllocationRouter(database: PrismaClient) {
   router.post(
     "/allocations/:id/acknowledge",
     requireCsrf,
-    requireRoles(database, ["ADMIN", "ASSET_MANAGER", "STORE_KEEPER"]),
     async (req, res, next) => {
       try {
-        acknowledgementSchema.parse(req.body ?? {});
+        const input = acknowledgementSchema.parse(req.body ?? {});
         const actorId = currentActor(req);
-        const result = await acknowledgeAllocation(database, actorId, req.params.id);
+        const result = await acknowledgeAllocation(database, actorId, allocationId(req), input);
         res.json(result);
       } catch (error) {
         next(error);
@@ -66,12 +72,12 @@ export function createAllocationRouter(database: PrismaClient) {
   router.post(
     "/allocations/:id/return",
     requireCsrf,
-    requireRoles(database, ["ADMIN", "ASSET_MANAGER", "STORE_KEEPER"]),
+    requireRoles("SA", "IT", "ST"),
     async (req, res, next) => {
       try {
         const actorId = currentActor(req);
         const input = returnSchema.parse(req.body);
-        const result = await returnAllocation(database, actorId, req.params.id, input);
+        const result = await returnAllocation(database, actorId, allocationId(req), input);
         res.json(result);
       } catch (error) {
         next(error);
@@ -82,12 +88,12 @@ export function createAllocationRouter(database: PrismaClient) {
   router.post(
     "/allocations/:id/transfer",
     requireCsrf,
-    requireRoles(database, ["ADMIN", "ASSET_MANAGER", "STORE_KEEPER"]),
+    requireRoles("SA", "IT", "ST"),
     async (req, res, next) => {
       try {
         const actorId = currentActor(req);
         const input = transferSchema.parse(req.body);
-        const result = await transferAllocation(database, actorId, req.params.id, input);
+        const result = await transferAllocation(database, actorId, allocationId(req), input);
         res.json(result);
       } catch (error) {
         next(error);
@@ -98,12 +104,12 @@ export function createAllocationRouter(database: PrismaClient) {
   router.post(
     "/allocations/:id/loss",
     requireCsrf,
-    requireRoles(database, ["ADMIN", "ASSET_MANAGER", "STORE_KEEPER"]),
+    requireRoles("SA", "IT", "ST"),
     async (req, res, next) => {
       try {
         const actorId = currentActor(req);
         const input = lossSchema.parse(req.body);
-        const result = await recordAllocationLoss(database, actorId, req.params.id, input);
+        const result = await recordAllocationLoss(database, actorId, allocationId(req), input);
         res.json(result);
       } catch (error) {
         next(error);
@@ -111,9 +117,19 @@ export function createAllocationRouter(database: PrismaClient) {
     }
   );
 
+  router.post("/allocations/:id/loss/approve", requireCsrf, async (req, res, next) => {
+    try {
+      const actorId = currentActor(req);
+      const roles = req.auth?.roles ?? [];
+      const approval = roles.includes("DH") ? "DH" : roles.some((role) => role === "IT" || role === "ST") ? "OPS" : undefined;
+      if (!approval) throw new HttpError(403, "forbidden", "Department Head and IT or Store approval are required");
+      res.json(await approveAllocationLoss(database, actorId, allocationId(req), approval));
+    } catch (error) { next(error); }
+  });
+
   router.get(
     "/allocations",
-    requireRoles(database, ["ADMIN", "ASSET_MANAGER", "STORE_KEEPER", "AUDITOR"]),
+    requireRoles("SA", "IT", "ST", "AU"),
     async (req, res, next) => {
       try {
         const result = await listAllocations(database, {
@@ -137,6 +153,14 @@ export function createAllocationRouter(database: PrismaClient) {
       }
     }
   );
+
+  router.get("/my-items", async (req, res, next) => {
+    try {
+      const user = await database.user.findUnique({ where: { id: currentActor(req) }, select: { personId: true } });
+      if (!user) throw new HttpError(404, "person_not_found", "Linked person record not found");
+      res.json(await listAllocations(database, { personId: user.personId, status: "all", limit: 100 }));
+    } catch (error) { next(error); }
+  });
 
   return router;
 }

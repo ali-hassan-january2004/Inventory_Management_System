@@ -242,6 +242,7 @@ model Asset {
   @@index([status])
   @@index([itemId])
   @@index([locationId])
+  @@unique([itemId, serial], where: raw("\"serial\" IS NOT NULL"), map: "assets_item_serial_key")
   @@map("assets")
 }
 
@@ -311,6 +312,12 @@ model Allocation {
   returnedAt       DateTime?   @map("returned_at") @db.Timestamptz(3)
   returnedQuantity Int         @default(0) @map("returned_quantity")
   returnCondition  String?     @map("return_condition") @db.VarChar(80)
+  lossNote         String?     @map("loss_note") @db.VarChar(500)
+  lossReportedAt   DateTime?   @map("loss_reported_at") @db.Timestamptz(3)
+  lossDhApprovedBy String?     @map("loss_dh_approved_by") @db.Uuid
+  lossDhApprovedAt DateTime?   @map("loss_dh_approved_at") @db.Timestamptz(3)
+  lossOpsApprovedBy String?    @map("loss_ops_approved_by") @db.Uuid
+  lossOpsApprovedAt DateTime?  @map("loss_ops_approved_at") @db.Timestamptz(3)
   createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   asset            Asset?      @relation(fields: [assetId], references: [id], onDelete: Restrict)

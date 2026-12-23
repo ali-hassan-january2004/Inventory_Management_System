@@ -13,4 +13,6 @@ test("Assets: validateStatusTransition per SRS 8.1", () => {
   // Disallowed
   assert.equal(isValidTransition("RETIRED", "IN_STOCK"), false);
   assert.equal(isValidTransition("IN_STOCK", "LOST"), true);
+  assert.equal(isValidTransition("IN_STOCK", "DISPOSED"), false);
+  assert.equal(isValidTransition("DISPOSED", "DISPOSED"), false);
 });

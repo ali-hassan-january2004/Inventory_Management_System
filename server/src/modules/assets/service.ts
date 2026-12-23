@@ -1,21 +1,75 @@
-import type { PrismaClient, AssetStatus } from "../../generated/prisma/client.js";
+import type { Prisma, PrismaClient, AssetStatus } from "../../generated/prisma/client.js";
 import { HttpError } from "../../lib/httpError.js";
 import { writeAuditEntry } from "../../lib/audit.js";
-import type { AssetInput } from "@ims/shared";
+import type { AssetComponentInput, AssetInput, AssetStatusTransition } from "@ims/shared";
+import QRCode from "qrcode";
+import { env } from "../../config/env.js";
 
 // Allowed transitions per SRS Section 8.1
 export const ALLOWED_STATUS_TRANSITIONS: Record<AssetStatus, AssetStatus[]> = {
-  IN_STOCK: ["ASSIGNED", "UNDER_REPAIR", "LOST", "RETIRED", "DISPOSED"],
-  ASSIGNED: ["IN_STOCK", "ASSIGNED", "UNDER_REPAIR", "LOST", "RETIRED", "DISPOSED"],
-  UNDER_REPAIR: ["IN_STOCK", "ASSIGNED", "LOST", "RETIRED", "DISPOSED"],
-  LOST: ["IN_STOCK", "ASSIGNED", "RETIRED", "DISPOSED"], // Recovered assets can go back to IN_STOCK or ASSIGNED
+  IN_STOCK: ["ASSIGNED", "UNDER_REPAIR", "LOST", "RETIRED"],
+  ASSIGNED: ["IN_STOCK", "ASSIGNED", "UNDER_REPAIR", "LOST", "RETIRED"],
+  UNDER_REPAIR: ["IN_STOCK", "ASSIGNED", "RETIRED"],
+  LOST: ["IN_STOCK", "RETIRED"],
   RETIRED: ["DISPOSED"],
   DISPOSED: [],
 };
 
 export function isValidTransition(from: AssetStatus, to: AssetStatus): boolean {
-  if (from === to) return true;
+  if (from === to) return false;
   return ALLOWED_STATUS_TRANSITIONS[from]?.includes(to) ?? false;
+}
+
+export async function changeAssetStatus(database: PrismaClient, actorId: string, id: string, input: AssetStatusTransition) {
+  return database.$transaction(async (tx) => {
+    const current = await tx.asset.findUnique({ where: { id } });
+    if (!current) throw new HttpError(404, "asset_not_found", "Asset not found");
+    if (!isValidTransition(current.status, input.status)) {
+      throw new HttpError(400, "invalid_asset_transition", `Cannot change asset from ${current.status} to ${input.status}`);
+    }
+    if (input.status !== current.status && ["LOST", "RETIRED", "DISPOSED"].includes(input.status) && !input.reason?.trim()) {
+      throw new HttpError(400, "reason_required", "A reason is required for this status change");
+    }
+    const updated = await tx.asset.update({
+      where: { id },
+      data: { status: input.status, ...(input.condition !== undefined ? { condition: input.condition } : {}) },
+    });
+    await writeAuditEntry(tx, {
+      actorId,
+      action: "CHANGE_ASSET_STATUS",
+      entity: "Asset",
+      entityId: id,
+      before: JSON.parse(JSON.stringify(current)),
+      after: { ...JSON.parse(JSON.stringify(updated)), reason: input.reason?.trim() ?? null },
+    });
+    return updated;
+  });
+}
+
+export async function recordAssetWipe(database: PrismaClient, actorId: string, id: string) {
+  return database.$transaction(async (tx) => {
+    const current = await tx.asset.findUnique({ where: { id }, include: { item: { include: { category: true } } } });
+    if (!current) throw new HttpError(404, "asset_not_found", "Asset not found");
+    if (!current.item.category.hasStorage) throw new HttpError(400, "wipe_not_applicable", "This asset is not a storage device");
+    const wipedAt = new Date();
+    const updated = await tx.asset.update({ where: { id }, data: { wipedAt } });
+    await writeAuditEntry(tx, { actorId, action: "RECORD_DATA_WIPE", entity: "Asset", entityId: id, before: { wipedAt: current.wipedAt }, after: { wipedAt } });
+    return updated;
+  });
+}
+
+export async function recordAssetComponent(database: PrismaClient, actorId: string, id: string, input: AssetComponentInput) {
+  return database.$transaction(async (tx) => {
+    const current = await tx.asset.findUnique({ where: { id } });
+    if (!current) throw new HttpError(404, "asset_not_found", "Asset not found");
+    const attributes = current.attributes && typeof current.attributes === "object" && !Array.isArray(current.attributes)
+      ? current.attributes as Record<string, unknown> : {};
+    const history = Array.isArray(attributes.componentHistory) ? attributes.componentHistory : [];
+    const entry = { ...input, actorId, at: new Date().toISOString() };
+    const updated = await tx.asset.update({ where: { id }, data: { attributes: { ...attributes, componentHistory: [...history, entry] } } });
+    await writeAuditEntry(tx, { actorId, action: input.action === "INSTALL" ? "INSTALL_ASSET_COMPONENT" : "REMOVE_ASSET_COMPONENT", entity: "Asset", entityId: id, before: { componentHistory: history }, after: { entry } });
+    return updated;
+  });
 }
 
 export async function registerAsset(
@@ -153,7 +207,7 @@ export async function listAssets(
   const limit = query.limit ?? 20;
   const offset = (page - 1) * limit;
 
-  const where: any = {
+  const where: Prisma.AssetWhereInput = {
     ...(query.status ? { status: query.status } : {}),
     ...(query.itemId ? { itemId: query.itemId } : {}),
     ...(query.locationId ? { locationId: query.locationId } : {}),
@@ -208,37 +262,40 @@ export async function getAssetById(database: PrismaClient, id: string) {
 }
 
 export async function getAssetHistory(database: PrismaClient, id: string) {
-  const [audits, allocations] = await Promise.all([
-    database.auditLog.findMany({
-      where: { entity: "Asset", entityId: id },
-      orderBy: { at: "desc" },
-    }),
-    database.allocation.findMany({
+  const allocations = await database.allocation.findMany({
       where: { assetId: id },
       include: {
         person: { select: { id: true, name: true } },
         department: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "desc" },
-    }),
-  ]);
-  return { audits, allocations };
+    });
+  const audits = await database.auditLog.findMany({
+    where: { OR: [{ entity: "Asset", entityId: id }, { entity: "Allocation", entityId: { in: allocations.map((row) => row.id) } }] },
+    orderBy: { at: "desc" },
+  });
+  const current = await database.asset.findUnique({ where: { id }, select: { attributes: true } });
+  const attributes = current?.attributes && typeof current.attributes === "object" && !Array.isArray(current.attributes)
+    ? current.attributes as Record<string, unknown>
+    : {};
+  const history = Array.isArray(attributes.componentHistory) ? attributes.componentHistory as Array<Record<string, unknown>> : [];
+  return { audits, allocations, components: history };
 }
 
-export function generateQrCodeSvg(assetId: string, tag: string): string {
-  // Return a simple printable vector SVG containing the link per AST-04
-  const link = `http://localhost:5173/assets/${assetId}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="150" height="150">
-    <rect width="200" height="200" fill="#ffffff"/>
-    <!-- Mock QR pattern representation for simplicity and vector rendering without external binary dependency -->
-    <rect x="20" y="20" width="50" height="50" fill="#000000"/>
-    <rect x="30" y="30" width="30" height="30" fill="#ffffff"/>
-    <rect x="130" y="20" width="50" height="50" fill="#000000"/>
-    <rect x="140" y="30" width="30" height="30" fill="#ffffff"/>
-    <rect x="20" y="130" width="50" height="50" fill="#000000"/>
-    <rect x="30" y="140" width="30" height="30" fill="#ffffff"/>
-    <rect x="90" y="90" width="20" height="20" fill="#000000"/>
-    <text x="100" y="185" font-family="monospace" font-size="14" font-weight="bold" text-anchor="middle" fill="#000000">${tag}</text>
-  </svg>`;
+export async function generateQrCodeSvg(assetId: string, tag: string, itemName?: string | null): Promise<string> {
+  const baseUrl = env.APP_URL.replace(/\/$/, "");
+  const link = `${baseUrl}/assets/${encodeURIComponent(assetId)}`;
+  const qr = await QRCode.toString(link, { type: "svg", errorCorrectionLevel: "M", margin: 2, width: 256 });
+  const [, widthText, heightText] = qr.match(/viewBox="0 0 (\d+) (\d+)"/) ?? [];
+  const width = Number(widthText ?? 41);
+  const height = Number(heightText ?? 41);
+  const content = qr.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+  const safeTag = tag.replace(/[&<>']/g, "");
+  const safeItem = itemName ? itemName.replace(/[&<>']/g, "") : null;
+  let labelText = `<text x="${width / 2}" y="${height + 5}" font-family="monospace" font-size="3.2" text-anchor="middle">${safeTag}</text>`;
+  if (safeItem) {
+    labelText += `<text x="${width / 2}" y="${height + 9}" font-family="monospace" font-size="3" text-anchor="middle">${safeItem}</text>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height + 11}" width="256" height="300" role="img" aria-label="QR label for ${safeTag}">${content}${labelText}</svg>`;
 }
 

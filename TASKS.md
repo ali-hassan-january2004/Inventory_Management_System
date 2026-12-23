@@ -1,7 +1,7 @@
 # IMS tasks
 
 Source of truth: [docs/SRS.md](docs/SRS.md).
-Current phase: **5 — Stock** (complete; merged into `develop`).
+Current phase: **6 — Assets and allocation** (in progress on `feature/allocation`).
 `main` stays untouched until a release is accepted. Merge each approved phase branch into `develop` when that phase is complete, before starting the next phase.
 
 ## Working rules
@@ -21,7 +21,7 @@ Current phase: **5 — Stock** (complete; merged into `develop`).
 | 3 Access                 | `feature/auth`                                | AUTH-01–08, AUD-01, AUD-02   | complete; merged into `develop`                                              |
 | 4 Master data            | `feature/master-data`                         | ORG-01–03, ITEM-01–03        | complete; merged into `develop`                                              |
 | 5 Stock                  | `feature/stock`                               | STK-01–06                    | complete, merged to develop; tests and UI screens for balances, movements, counts implemented |
-| 6 Assets and allocation  | `feature/assets`, then `feature/allocation`   | AST-01–06, ALC-01–08         | not started                                                                  |
+| 6 Assets and allocation  | `feature/assets`, then `feature/allocation`   | AST-01–06, ALC-01–08         | in progress; backend workflows and user item view underway; exit criteria remain open |
 | 7 Import and v1.0        | `feature/data-import`, `release/v1.0.0`       | IMP-01, RPT-01, RPT-02       | not started                                                                  |
 | 8 Requests and lifecycle | `feature/requests`, `feature/onboarding-exit` | REQ-01–06, EMP-01–05, NTF-01 | not started                                                                  |
 | 9 Maintenance            | `feature/maintenance`                         | MNT-01–05                    | not started                                                                  |
@@ -88,3 +88,12 @@ From SRS section 17, still to confirm with Finance and the company:
 - [x] Physical stock count open, entry, compare, and approval workflow.
 - [x] Stock workspace screens for balances, movement history, and count review for SA, IT, and ST roles.
 - [x] Exit: local build passes for shared, server, and client; branch ready for merge into `develop`.
+
+## Phase 6 checklist
+
+- [x] Asset registration, duplicate protection, status transition service and authenticated asset history/detail routes.
+- [ ] Real printable QR labels and complete asset register/history UI (AST-04); component install/remove API and audited history are implemented.
+- [x] Issue, acknowledge, return, transfer, loss report and distinct DH plus IT/ST loss approvals.
+- [x] Database protection against double assignment, bulk allocation availability checks and partial returns.
+- [x] User-specific “My items” view and overdue date display.
+- [ ] Integration tests for asset/allocation flows and local CI exit check.

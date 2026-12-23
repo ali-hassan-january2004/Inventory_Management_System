@@ -19,6 +19,9 @@ import { ChangePasswordForm } from "./features/auth/ChangePasswordForm";
 import { LoginForm } from "./features/auth/LoginForm";
 import { MasterData } from "./features/master-data/MasterData";
 import { StockWorkspace } from "./features/stock/StockWorkspace";
+import { MyItems } from "./features/allocation/MyItems";
+import { AssetWorkspace } from "./features/assets/AssetWorkspace";
+import { AllocationWorkspace } from "./features/allocation/AllocationWorkspace";
 
 export function App() {
   const [user, setUser] = useState<AuthUser>();
@@ -77,9 +80,10 @@ function Workspace({
   onSignOut: () => Promise<void>;
 }) {
   const isStore = user.roles.some((role) => ["ST", "IT"].includes(role.code));
+  const isAssetManager = user.roles.some((role) => ["SA", "ST", "IT"].includes(role.code));
   const [view, setView] = useState<
-    "home" | "users" | "audit" | "password" | "master" | "stock"
-  >("home");
+    "home" | "users" | "audit" | "password" | "master" | "stock" | "my-items" | "assets" | "allocation" | "asset-detail"
+  >(() => window.location.pathname.startsWith("/assets/") ? "asset-detail" : "home");
   const isAdmin = user.roles.some((role) => role.code === "SA");
   const canAudit = isAdmin || user.roles.some((role) => role.code === "AU");
   const initials = user.name
@@ -142,6 +146,11 @@ function Workspace({
               Stock
             </NavButton>
           )}
+          {isAssetManager && <>
+            <NavButton active={view === "assets"} onClick={() => setView("assets")}>Assets</NavButton>
+            <NavButton active={view === "allocation"} onClick={() => setView("allocation")}>Issue and return</NavButton>
+          </>}
+          <NavButton active={view === "my-items"} onClick={() => setView("my-items")}>My items</NavButton>
           {isAdmin && (
             <>
               <NavButton
@@ -177,6 +186,10 @@ function Workspace({
             />
           )}
           {view === "stock" && isStore && <StockWorkspace />}
+          {view === "my-items" && <MyItems />}
+          {view === "assets" && isAssetManager && <AssetWorkspace canManage />}
+          {view === "asset-detail" && <AssetWorkspace canManage={false} />}
+          {view === "allocation" && isAssetManager && <AllocationWorkspace />}
           {view === "users" && isAdmin && <UserManagement />}
           {view === "audit" && canAudit && <AuditViewer />}
           {view === "password" && (

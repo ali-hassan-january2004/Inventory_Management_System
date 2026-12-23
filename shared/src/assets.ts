@@ -42,3 +42,14 @@ export const assetStatusTransitionSchema = z.object({
 });
 
 export type AssetStatusTransition = z.infer<typeof assetStatusTransitionSchema>;
+
+export const assetComponentSchema = z.object({
+  action: z.enum(["INSTALL", "REMOVE"]),
+  name: z.string().trim().min(1).max(160),
+  serial: z.string().trim().max(160).optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+export type AssetComponentInput = z.infer<typeof assetComponentSchema>;
+
+export const assetUpdateSchema = assetSchema.partial();
+export type AssetUpdate = z.infer<typeof assetUpdateSchema>;
