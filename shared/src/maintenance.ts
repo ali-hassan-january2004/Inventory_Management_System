@@ -7,7 +7,11 @@ export const maintenanceTicketStatusSchema = z.enum([
   "CANCELLED",
 ]);
 
-export const createMaintenanceTicketSchema = z.object({
-  assetId: z.string().uuid(),
-  reportedById: z.string().uuid(),
-  departmentId: z.string().u… [trimmed]
+export const maintenanceScheduleFrequencySchema = z.enum([
+  "DAILY",
+  "WEEKLY",
+  "MONTHLY",
+  "ANNUAL",
+]);
+
+export const createMaintenanceTicketSchema = z.object… [trimmed]
