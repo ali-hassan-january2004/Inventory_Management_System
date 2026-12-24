@@ -54,6 +54,45 @@ enum StockMovementType {
   WRITE_OFF
 }
 
+enum RequestType {
+  ITEM
+  PURCHASE
+  LOSS
+  DISPOSAL
+}
+
+enum RequestStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+  AWAITING_PURCHASE
+  FULFILLED
+}
+
+enum ApprovalDecision {
+  PENDING
+  APPROVED
+  REJECTED
+  REASSIGNED
+}
+
+enum NotificationType {
+  APPROVAL_NEEDED
+  REQUEST_UPDATE
+  ASSIGNMENT
+  LOW_STOCK
+  OVERDUE
+  EXPIRY
+  ONBOARDING
+  EXIT
+}
+
+enum ClearanceStatus {
+  PENDING
+  COMPLETED
+}
+
 model Role {
   id          String     @id @default(uuid()) @db.Uuid
   code        String     @unique @db.VarChar(8)
@@ -89,6 +128,7 @@ model Department {
   people       Person[]     @relation("DepartmentPeople")
   locations    Location[]
   allocations  Allocation[]
+  requests     Request[]
 
   @@map("departments")
 }
@@ -108,7 +148,9 @@ model Person {
   department        Department?  @relation("DepartmentPeople", fields: [departmentId], references: [id], onDelete: Restrict)
   headedDepartments Department[] @relation("DepartmentHead")
   user              User?
-  personAllocations Allocation[] @relation("AllocationPerson")
+  personAllocations Allocation[]   @relation("AllocationPerson")
+  requests          Request[]
+  exitClearance     ExitClearance?
 
   @@index([departmentId])
   @@index([status])
@@ -131,7 +173,13 @@ model User {
   sessions           Session[]
   auditLogs          AuditLog[]
   stockMovements     StockMovement[]
-  issuedAllocations  Allocation[]    @relation("AllocationIssuer")
+  issuedAllocations   Allocation[]    @relation("AllocationIssuer")
+  assignedApprovals   Request[]       @relation("AssignedApprover")
+  fulfilledRequests   Request[]       @relation("RequestFulfiller")
+  approvals           Approval[]
+  notifications       Notification[]
+  initiatedClearances ExitClearance[] @relation("ClearanceInitiator")
+  completedClearances ExitClearance[] @relation("ClearanceCompleter")
 
   @@map("users")
 }
@@ -212,6 +260,8 @@ model Item {
   stockLocks   StockLock[]
   allocations  Allocation[]
   counts       StockCount[]
+  requestLines RequestLine[]
+  kitLines     DesignationKitLine[]
 
   @@index([categoryId])
   @@index([name])
@@ -357,4 +407,135 @@ model AuditLog {
   @@index([actorId, at])
   @@index([entity, entityId, at])
   @@map("audit_logs")
+}
+
+model Request {
+  id                   String        @id @default(uuid()) @db.Uuid
+  number               String        @unique @db.VarChar(40)
+  type                 RequestType   @default(ITEM)
+  status               RequestStatus @default(SUBMITTED)
+  requesterId          String        @map("requester_id") @db.Uuid
+  departmentId         String?       @map("department_id") @db.Uuid
+  reason               String        @db.VarChar(1000)
+  assignedApproverRole String?       @map("assigned_approver_role") @db.VarChar(8)
+  assignedApproverId   String?       @map("assigned_approver_id") @db.Uuid
+  convertedFromId      String?       @map("converted_from_id") @db.Uuid
+  sourceTag            String?       @map("source_tag") @db.VarChar(80)
+  fulfilledAt          DateTime?     @map("fulfilled_at") @db.Timestamptz(3)
+  fulfilledById        String?       @map("fulfilled_by_id") @db.Uuid
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  requester            Person        @relation(fields: [requesterId], references: [id], onDelete: Restrict)
+  department           Department?   @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  assignedApprover     User?         @relation("AssignedApprover", fields: [assignedApproverId], references: [id], onDelete: Restrict)
+  fulfilledBy          User?         @relation("RequestFulfiller", fields: [fulfilledById], references: [id], onDelete: Restrict)
+  convertedFrom        Request?      @relation("ConvertedRequest", fields: [convertedFromId], references: [id], onDelete: Restrict)
+  convertedRequests    Request[]     @relation("ConvertedRequest")
+  lines                RequestLine[]
+  approvals            Approval[]
+
+  @@index([requesterId])
+  @@index([departmentId])
+  @@index([status, assignedApproverRole])
+  @@index([assignedApproverId])
+  @@map("requests")
+}
+
+model RequestLine {
+  id                String   @id @default(uuid()) @db.Uuid
+  requestId         String   @map("request_id") @db.Uuid
+  itemId            String   @map("item_id") @db.Uuid
+  quantity          Int
+  estimatedCost     Decimal? @map("estimated_cost") @db.Decimal(14, 2)
+  fulfilledQuantity Int      @default(0) @map("fulfilled_quantity")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  request           Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  item              Item     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([requestId])
+  @@index([itemId])
+  @@map("request_lines")
+}
+
+model Approval {
+  id         String           @id @default(uuid()) @db.Uuid
+  requestId  String           @map("request_id") @db.Uuid
+  step       Int
+  role       String           @db.VarChar(8)
+  approverId String?          @map("approver_id") @db.Uuid
+  decision   ApprovalDecision @default(PENDING)
+  comment    String?          @db.VarChar(500)
+  decidedAt  DateTime?        @map("decided_at") @db.Timestamptz(3)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  request    Request          @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  approver   User?            @relation(fields: [approverId], references: [id], onDelete: Restrict)
+
+  @@index([requestId, step])
+  @@index([approverId])
+  @@map("approvals")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType
+  title     String           @db.VarChar(160)
+  message   String           @db.VarChar(500)
+  entity    String?          @db.VarChar(80)
+  entityId  String?          @map("entity_id") @db.Uuid
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model DesignationKit {
+  id          String               @id @default(uuid()) @db.Uuid
+  designation String               @unique @db.VarChar(120)
+  description String?              @db.VarChar(500)
+  isActive    Boolean              @default(true) @map("is_active")
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lines       DesignationKitLine[]
+
+  @@map("designation_kits")
+}
+
+model DesignationKitLine {
+  id        String         @id @default(uuid()) @db.Uuid
+  kitId     String         @map("kit_id") @db.Uuid
+  itemId    String         @map("item_id") @db.Uuid
+  quantity  Int            @default(1)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  kit       DesignationKit @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  item      Item           @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@unique([kitId, itemId])
+  @@index([itemId])
+  @@map("designation_kit_lines")
+}
+
+model ExitClearance {
+  id              String          @id @default(uuid()) @db.Uuid
+  personId        String          @unique @map("person_id") @db.Uuid
+  exitDate        DateTime        @map("exit_date") @db.Date
+  status          ClearanceStatus @default(PENDING)
+  notes           String?         @db.VarChar(1000)
+  initiatedById   String?         @map("initiated_by_id") @db.Uuid
+  completedById   String?         @map("completed_by_id") @db.Uuid
+  completedAt     DateTime?       @map("completed_at") @db.Timestamptz(3)
+  loginDisabledAt DateTime?       @map("login_disabled_at") @db.Timestamptz(3)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  person          Person          @relation(fields: [personId], references: [id], onDelete: Restrict)
+  initiatedBy     User?           @relation("ClearanceInitiator", fields: [initiatedById], references: [id], onDelete: Restrict)
+  completedBy     User?           @relation("ClearanceCompleter", fields: [completedById], references: [id], onDelete: Restrict)
+
+  @@index([status, exitDate])
+  @@map("exit_clearances")
 }

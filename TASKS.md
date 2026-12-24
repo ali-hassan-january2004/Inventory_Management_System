@@ -1,7 +1,7 @@
 # IMS tasks
 
 Source of truth: [docs/SRS.md](docs/SRS.md).
-Current phase: **7 — Import and v1.0** (implementation complete on `feature/data-import`; awaiting DB-backed test run, PR merge to `develop`, deployment, UAT, and `v1.0.0` release tag).
+Current phase: **8 — Requests and lifecycle** (implemented on `feature/requests`; DB-backed tests and merge to `develop` open).
 `main` stays untouched until a release is accepted. Merge each approved phase branch into `develop` when that phase is complete, before starting the next phase.
 
 ## Working rules
@@ -22,8 +22,8 @@ Current phase: **7 — Import and v1.0** (implementation complete on `feature/da
 | 4 Master data            | `feature/master-data`                         | ORG-01–03, ITEM-01–03        | complete; merged into `develop`                                                               |
 | 5 Stock                  | `feature/stock`                               | STK-01–06                    | complete, merged to develop; tests and UI screens for balances, movements, counts implemented |
 | 6 Assets and allocation  | `feature/assets`, then `feature/allocation`   | AST-01–06, ALC-01–08         | complete (`7f5d888`)                                                                          |
-| 7 Import and v1.0        | `feature/data-import`, `release/v1.0.0`       | IMP-01, RPT-01, RPT-02       | implementation complete on `feature/data-import`; deploy & tag open                           |
-| 8 Requests and lifecycle | `feature/requests`, `feature/onboarding-exit` | REQ-01–06, EMP-01–05, NTF-01 | not started                                                                                   |
+| 7 Import and v1.0        | `feature/data-import`, `release/v1.0.0`       | IMP-01, RPT-01, RPT-02       | implementation merged into `develop` (`72b39e4`); deploy & tag open                           |
+| 8 Requests and lifecycle | `feature/requests`, `feature/onboarding-exit` | REQ-01–06, EMP-01–05, NTF-01 | implemented; awaiting DB-backed tests & merge to `develop`                                    |
 | 9 Maintenance            | `feature/maintenance`                         | MNT-01–05                    | not started                                                                                   |
 | 10 Buying and licenses   | `feature/procurement`, `feature/licenses`     | PRC-01–07, LIC-01–04         | not started                                                                                   |
 | 11 Finance               | `feature/finance`, `feature/reports`          | FIN-01–03, DSP-01–02, RPT-03 | not started                                                                                   |
@@ -108,3 +108,13 @@ From SRS section 17, still to confirm with Finance and the company:
 - [x] Daily encrypted PostgreSQL backup workflow (`.github/workflows/backup.yml`).
 - [x] User guide (`docs/USER_GUIDE.md`) and updated `CHANGELOG.md`.
 - [ ] Exit: run DB-backed integration tests against PostgreSQL, merge PR into `develop`, cut `release/v1.0.0`, deploy, pass user acceptance, and tag `v1.0.0`.
+
+## Phase 8 checklist
+
+- [x] Prisma schema and migration for `requests`, `request_lines`, `approvals`, `notifications`, `designation_kits`, `designation_kit_lines`, and `exit_clearances`.
+- [x] Requests & approvals engine with live stock availability, self-approval blocking (`BR-04`), DH → MG routing (`AC-06`), reject/cancel/reassign (`BR-10`), purchase conversion (`REQ-06`), and fulfilment.
+- [x] In-app notifications API and unread badge (`NTF-01`).
+- [x] Designation kits, onboarding fulfilment tasks (`EMP-01`, `EMP-02`), exit clearance blocking (`EMP-04`, `BR-06`, `AC-08`), PDF 1.4 clearance certificate export, and daily login-disable job (`EMP-05`).
+- [x] Client screens for Requests, Notifications, and Onboarding & exit.
+- [x] Phase 8 unit and DB integration tests (`server/test/requests.test.mjs`, `server/test/lifecycle.test.mjs`).
+- [ ] Exit: run DB-backed integration tests with PostgreSQL, verify UI flows, and merge into `develop`.
