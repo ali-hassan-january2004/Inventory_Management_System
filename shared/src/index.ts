@@ -191,30 +191,27 @@ export const stockMovementSchema = z
     referenceType: z.string().trim().max(80).optional(),
     referenceId: z.string().uuid().optional(),
   })
-  .refine(
-    (value) => {
-      if (value.quantity === 0) return false;
-      if (
-        (value.type === "OPENING" ||
-          value.type === "RECEIPT" ||
-          value.type === "RETURN") &&
-        value.quantity <= 0
-      )
-        return false;
-      if (
-        (value.type === "ISSUE" || value.type === "WRITE_OFF") &&
-        value.quantity >= 0
-      )
-        return false;
-      if (
-        (value.type === "ADJUSTMENT" || value.type === "WRITE_OFF") &&
-        !value.reason?.trim()
-      )
-        return false;
-      return true;
-    },
-    "Quantity sign or reason does not match the movement type",
-  );
+  .refine((value) => {
+    if (value.quantity === 0) return false;
+    if (
+      (value.type === "OPENING" ||
+        value.type === "RECEIPT" ||
+        value.type === "RETURN") &&
+      value.quantity <= 0
+    )
+      return false;
+    if (
+      (value.type === "ISSUE" || value.type === "WRITE_OFF") &&
+      value.quantity >= 0
+    )
+      return false;
+    if (
+      (value.type === "ADJUSTMENT" || value.type === "WRITE_OFF") &&
+      !value.reason?.trim()
+    )
+      return false;
+    return true;
+  }, "Quantity sign or reason does not match the movement type");
 
 export const stockMovementListQuerySchema = userListQuerySchema.extend({
   itemId: z.string().uuid().optional(),
@@ -222,7 +219,9 @@ export const stockMovementListQuerySchema = userListQuerySchema.extend({
   type: stockMovementTypeSchema.optional(),
 });
 
-export type StockMovementListQuery = z.infer<typeof stockMovementListQuerySchema>;
+export type StockMovementListQuery = z.infer<
+  typeof stockMovementListQuerySchema
+>;
 
 export const stockCountSchema = z.object({
   itemId: z.string().uuid(),
@@ -238,3 +237,5 @@ export type StockCountId = z.infer<typeof stockCountIdSchema>;
 
 export * from "./assets.js";
 export * from "./allocations.js";
+export * from "./import.js";
+export * from "./reports.js";

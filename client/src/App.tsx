@@ -22,6 +22,9 @@ import { StockWorkspace } from "./features/stock/StockWorkspace";
 import { MyItems } from "./features/allocation/MyItems";
 import { AssetWorkspace } from "./features/assets/AssetWorkspace";
 import { AllocationWorkspace } from "./features/allocation/AllocationWorkspace";
+import { Dashboard } from "./features/dashboard/Dashboard";
+import { ImportWorkspace } from "./features/import/ImportWorkspace";
+import { ReportsWorkspace } from "./features/reports/ReportsWorkspace";
 
 export function App() {
   const [user, setUser] = useState<AuthUser>();
@@ -80,10 +83,28 @@ function Workspace({
   onSignOut: () => Promise<void>;
 }) {
   const isStore = user.roles.some((role) => ["ST", "IT"].includes(role.code));
-  const isAssetManager = user.roles.some((role) => ["SA", "ST", "IT"].includes(role.code));
+  const isAssetManager = user.roles.some((role) =>
+    ["SA", "ST", "IT"].includes(role.code),
+  );
+  const canImport = user.roles.some((role) =>
+    ["SA", "HR", "IT", "ST"].includes(role.code),
+  );
   const [view, setView] = useState<
-    "home" | "users" | "audit" | "password" | "master" | "stock" | "my-items" | "assets" | "allocation" | "asset-detail"
-  >(() => window.location.pathname.startsWith("/assets/") ? "asset-detail" : "home");
+    | "home"
+    | "users"
+    | "audit"
+    | "password"
+    | "master"
+    | "stock"
+    | "my-items"
+    | "assets"
+    | "allocation"
+    | "asset-detail"
+    | "reports"
+    | "import"
+  >(() =>
+    window.location.pathname.startsWith("/assets/") ? "asset-detail" : "home",
+  );
   const isAdmin = user.roles.some((role) => role.code === "SA");
   const canAudit = isAdmin || user.roles.some((role) => role.code === "AU");
   const initials = user.name
@@ -142,15 +163,49 @@ function Workspace({
             Master data
           </NavButton>
           {isStore && (
-            <NavButton active={view === "stock"} onClick={() => setView("stock")}>
+            <NavButton
+              active={view === "stock"}
+              onClick={() => setView("stock")}
+            >
               Stock
             </NavButton>
           )}
-          {isAssetManager && <>
-            <NavButton active={view === "assets"} onClick={() => setView("assets")}>Assets</NavButton>
-            <NavButton active={view === "allocation"} onClick={() => setView("allocation")}>Issue and return</NavButton>
-          </>}
-          <NavButton active={view === "my-items"} onClick={() => setView("my-items")}>My items</NavButton>
+          {isAssetManager && (
+            <>
+              <NavButton
+                active={view === "assets"}
+                onClick={() => setView("assets")}
+              >
+                Assets
+              </NavButton>
+              <NavButton
+                active={view === "allocation"}
+                onClick={() => setView("allocation")}
+              >
+                Issue and return
+              </NavButton>
+            </>
+          )}
+          <NavButton
+            active={view === "my-items"}
+            onClick={() => setView("my-items")}
+          >
+            My items
+          </NavButton>
+          <NavButton
+            active={view === "reports"}
+            onClick={() => setView("reports")}
+          >
+            Reports
+          </NavButton>
+          {canImport && (
+            <NavButton
+              active={view === "import"}
+              onClick={() => setView("import")}
+            >
+              Import data
+            </NavButton>
+          )}
           {isAdmin && (
             <>
               <NavButton
@@ -179,12 +234,10 @@ function Workspace({
         <main className="min-w-0">
           {view === "master" && <MasterData user={user} />}
           {view === "home" && (
-            <Overview
-              user={user}
-              onUsers={() => setView("users")}
-              onAudit={() => setView("audit")}
-            />
+            <Dashboard user={user} onNavigate={(next) => setView(next)} />
           )}
+          {view === "reports" && <ReportsWorkspace user={user} />}
+          {view === "import" && canImport && <ImportWorkspace user={user} />}
           {view === "stock" && isStore && <StockWorkspace />}
           {view === "my-items" && <MyItems />}
           {view === "assets" && isAssetManager && <AssetWorkspace canManage />}
@@ -204,58 +257,6 @@ function Workspace({
         </main>
       </div>
     </div>
-  );
-}
-
-function Overview({
-  user,
-  onUsers,
-  onAudit,
-}: {
-  user: AuthUser;
-  onUsers: () => void;
-  onAudit: () => void;
-}) {
-  return (
-    <>
-      <div className="mb-6">
-        <p className="text-sm font-medium text-blue-700">Workspace</p>
-        <h1 className="mt-1 text-2xl font-semibold">
-          Welcome, {user.name.split(" ")[0]}
-        </h1>
-        <p className="mt-1 text-slate-600">
-          Manage your account and inventory operations from one place.
-        </p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <SummaryCard
-          title="Your account"
-          detail={user.email}
-          meta={`Employee ${user.employeeCode}`}
-        />
-        <SummaryCard
-          title="Access roles"
-          detail={user.roles.map((role) => role.name).join(", ")}
-          meta="Access is managed by your administrator"
-        />
-      </div>
-      {user.roles.some((role) => role.code === "SA") && (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <ActionCard
-            title="User management"
-            description="Create accounts, assign roles, and manage access."
-            action="Manage users"
-            onClick={onUsers}
-          />
-          <ActionCard
-            title="Audit log"
-            description="Review recorded account and access changes."
-            action="View audit log"
-            onClick={onAudit}
-          />
-        </div>
-      )}
-    </>
   );
 }
 
@@ -544,47 +545,6 @@ function NavButton({
     >
       {children}
     </button>
-  );
-}
-function SummaryCard({
-  title,
-  detail,
-  meta,
-}: {
-  title: string;
-  detail: string;
-  meta: string;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <p className="text-sm text-slate-500">{title}</p>
-      <p className="mt-2 font-semibold">{detail}</p>
-      <p className="mt-1 text-xs text-slate-500">{meta}</p>
-    </div>
-  );
-}
-function ActionCard({
-  title,
-  description,
-  action,
-  onClick,
-}: {
-  title: string;
-  description: string;
-  action: string;
-  onClick: () => void;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 className="font-semibold">{title}</h2>
-      <p className="mt-2 text-sm text-slate-600">{description}</p>
-      <button
-        className="mt-4 text-sm font-semibold text-blue-700 hover:underline"
-        onClick={onClick}
-      >
-        {action} →
-      </button>
-    </div>
   );
 }
 function Notice({
