@@ -5,8 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] - 2026-12-23
+
 ### Added
 
+- Phase 7 — Excel import module (`POST /api/v1/imports/:type`, `GET /api/v1/imports/:type/template`) supporting `people`, `items`, `assets`, and `opening_stock` with `.xlsx` validation, all-or-nothing transactional saves (AC-05), duplicate/tag-registry checks, category ownership checks, and audit logging.
+- Phase 7 — Role-scoped reporting APIs under `/api/v1/reports` (dashboard, holdings by person/department with `.xlsx` export, idle assets, movement-based low stock, pending loss approvals, warranty expiries, stock ledger, and asset history).
+- Phase 7 — Client Dashboard, Reports, and Import workspaces integrated with role-based navigation.
+- Phase 7 — Tests for import templates/validation/atomicity, reports/scoping, and v1.0 end-to-end API journeys.
+- Phase 7 — Daily encrypted PostgreSQL backup workflow (`.github/workflows/backup.yml`) and v1.0 user guide (`docs/USER_GUIDE.md`).
+- Phase 6 — Asset register, status lifecycle transitions, QR code labels, component history, data wipe tracking, allocations, acknowledgements, partial/full returns, transfers, dual loss approvals, and My items view.
 - Stock module: movement APIs (opening, receipt, issue, return, adjustment, write-off), balance calculations derived from movements, negative-balance protection, adjustment/write-off reason rules, reorder alert notifications, and physical stock count workflow.
 - Stock workspace screens for balances, movement, counts review and approval for SA, IT, ST roles.
 - Department, people, location, category, and item APIs with role-based validation and audit records.

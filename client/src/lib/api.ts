@@ -365,12 +365,17 @@ export async function saveLocation(input: LocationInput, id?: string) {
 }
 
 export async function listStockBalances(page = 1, search = "", limit = 50) {
-  const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
   if (search) query.set("search", search);
   return request<{ items: StockBalanceRow[] }>(`/stock?${query}`);
 }
 
-export async function listStockMovements(params: Partial<StockMovementListQuery> = {}) {
+export async function listStockMovements(
+  params: Partial<StockMovementListQuery> = {},
+) {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value) query.set(key, String(value));
@@ -378,18 +383,25 @@ export async function listStockMovements(params: Partial<StockMovementListQuery>
   return request<{ items: StockMovementRow[] }>(`/stock/movements?${query}`);
 }
 
-export async function recordStockMovement(input: z.infer<typeof stockMovementSchema>) {
-  return request<{ movement: StockMovementRow; balance: number }>(`/stock/movements`, {
-    ...jsonBody(input),
-    method: "POST",
-  });
+export async function recordStockMovement(
+  input: z.infer<typeof stockMovementSchema>,
+) {
+  return request<{ movement: StockMovementRow; balance: number }>(
+    `/stock/movements`,
+    {
+      ...jsonBody(input),
+      method: "POST",
+    },
+  );
 }
 
 export async function listStockCounts() {
   return request<{ items: StockCountRow[] }>(`/stock/counts`);
 }
 
-export async function createStockCount(input: z.infer<typeof stockCountSchema>) {
+export async function createStockCount(
+  input: z.infer<typeof stockCountSchema>,
+) {
   return request<{ count: StockCountRow }>(`/stock/counts`, {
     ...jsonBody(input),
     method: "POST",
@@ -509,49 +521,425 @@ export async function listMyItems() {
 }
 
 export type AssetInput = z.infer<typeof assetSchema>;
-export type AssetRow = AssetInput & { id: string; status: string; item: ItemRow; location: LocationRow | null; createdAt: string };
+export type AssetRow = AssetInput & {
+  id: string;
+  status: string;
+  item: ItemRow;
+  location: LocationRow | null;
+  createdAt: string;
+};
 export async function listAssets(search = "") {
   const query = new URLSearchParams({ page: "1", limit: "100" });
   if (search) query.set("search", search);
   return request<{ items: AssetRow[]; total: number }>(`/assets?${query}`);
 }
 export async function saveAsset(input: AssetInput) {
-  return request<{ asset: AssetRow }>("/assets", { ...jsonBody(input), method: "POST" });
+  return request<{ asset: AssetRow }>("/assets", {
+    ...jsonBody(input),
+    method: "POST",
+  });
 }
 export async function getAsset(id: string) {
   return request<{ asset: AssetRow }>(`/assets/${encodeURIComponent(id)}`);
 }
 export async function getAssetHistory(id: string) {
-  return request<{ audits: AuditRow[]; allocations: Array<Record<string, unknown>> }>(`/assets/${encodeURIComponent(id)}/history`);
+  return request<{
+    audits: AuditRow[];
+    allocations: Array<Record<string, unknown>>;
+  }>(`/assets/${encodeURIComponent(id)}/history`);
 }
-export async function changeAssetStatus(id: string, input: z.infer<typeof assetStatusTransitionSchema>) {
-  return request<{ asset: AssetRow }>(`/assets/${encodeURIComponent(id)}/status`, { ...jsonBody(input), method: "PATCH" });
+export async function changeAssetStatus(
+  id: string,
+  input: z.infer<typeof assetStatusTransitionSchema>,
+) {
+  return request<{ asset: AssetRow }>(
+    `/assets/${encodeURIComponent(id)}/status`,
+    { ...jsonBody(input), method: "PATCH" },
+  );
 }
-export async function saveAssetComponent(id: string, input: { action: "INSTALL" | "REMOVE"; name: string; serial?: string; notes?: string }) {
-  return request<{ asset: AssetRow }>(`/assets/${encodeURIComponent(id)}/components`, { ...jsonBody(input), method: "POST" });
+export async function saveAssetComponent(
+  id: string,
+  input: {
+    action: "INSTALL" | "REMOVE";
+    name: string;
+    serial?: string;
+    notes?: string;
+  },
+) {
+  return request<{ asset: AssetRow }>(
+    `/assets/${encodeURIComponent(id)}/components`,
+    { ...jsonBody(input), method: "POST" },
+  );
 }
 export async function recordAssetWipe(id: string) {
-  return request<{ asset: AssetRow }>(`/assets/${encodeURIComponent(id)}/wipe`, { ...jsonBody({}), method: "POST" });
+  return request<{ asset: AssetRow }>(
+    `/assets/${encodeURIComponent(id)}/wipe`,
+    { ...jsonBody({}), method: "POST" },
+  );
 }
-export type AllocationRow = MyAllocation & { assetId: string | null; itemId: string | null; returnedQuantity: number; personId: string | null; departmentId: string | null; returnCondition: string | null };
+export type AllocationRow = MyAllocation & {
+  assetId: string | null;
+  itemId: string | null;
+  returnedQuantity: number;
+  personId: string | null;
+  departmentId: string | null;
+  returnCondition: string | null;
+};
 export async function listAllocations() {
-  return request<{ items: AllocationRow[]; total: number }>("/allocations?status=active&limit=100");
+  return request<{ items: AllocationRow[]; total: number }>(
+    "/allocations?status=active&limit=100",
+  );
 }
-export async function issueAllocation(input: { assetId?: string; itemId?: string; quantity?: number; personId?: string; departmentId?: string; dueAt?: string }) {
-  return request<AllocationRow>("/allocations", { ...jsonBody(input), method: "POST" });
+export async function issueAllocation(input: {
+  assetId?: string;
+  itemId?: string;
+  quantity?: number;
+  personId?: string;
+  departmentId?: string;
+  dueAt?: string;
+}) {
+  return request<AllocationRow>("/allocations", {
+    ...jsonBody(input),
+    method: "POST",
+  });
 }
 export async function acknowledgeAllocation(id: string, signature?: string) {
-  return request<AllocationRow>(`/allocations/${id}/acknowledge`, { ...jsonBody({ signature }), method: "POST" });
+  return request<AllocationRow>(`/allocations/${id}/acknowledge`, {
+    ...jsonBody({ signature }),
+    method: "POST",
+  });
 }
-export async function returnAllocation(id: string, condition: string, returnedQuantity = 1) {
-  return request<AllocationRow>(`/allocations/${id}/return`, { ...jsonBody({ condition, returnedQuantity }), method: "POST" });
+export async function returnAllocation(
+  id: string,
+  condition: string,
+  returnedQuantity = 1,
+) {
+  return request<AllocationRow>(`/allocations/${id}/return`, {
+    ...jsonBody({ condition, returnedQuantity }),
+    method: "POST",
+  });
 }
-export async function transferAllocation(id: string, input: { toPersonId?: string; toDepartmentId?: string }) {
-  return request<AllocationRow>(`/allocations/${id}/transfer`, { ...jsonBody(input), method: "POST" });
+export async function transferAllocation(
+  id: string,
+  input: { toPersonId?: string; toDepartmentId?: string },
+) {
+  return request<AllocationRow>(`/allocations/${id}/transfer`, {
+    ...jsonBody(input),
+    method: "POST",
+  });
 }
 export async function reportAllocationLoss(id: string, notes: string) {
-  return request<AllocationRow>(`/allocations/${id}/loss`, { ...jsonBody({ notes }), method: "POST" });
+  return request<AllocationRow>(`/allocations/${id}/loss`, {
+    ...jsonBody({ notes }),
+    method: "POST",
+  });
 }
 export async function approveAllocationLoss(id: string) {
-  return request<AllocationRow>(`/allocations/${id}/loss/approve`, { ...jsonBody({}), method: "POST" });
+  return request<AllocationRow>(`/allocations/${id}/loss/approve`, {
+    ...jsonBody({}),
+    method: "POST",
+  });
+}
+
+export type ImportType = "people" | "items" | "assets" | "opening_stock";
+
+export type RowError = {
+  row: number;
+  errors: string[];
+};
+
+export type ImportSummary = {
+  type: ImportType;
+  importedCount: number;
+};
+
+export class ImportValidationError extends ApiError {
+  constructor(
+    message: string,
+    readonly rowErrors: RowError[],
+    fields: Record<string, string>,
+  ) {
+    super(400, "import_validation_failed", message, fields);
+    this.name = "ImportValidationError";
+  }
+}
+
+export function getImportTemplateUrl(type: ImportType): string {
+  return `${apiPrefix}/imports/${encodeURIComponent(type)}/template`;
+}
+
+export async function uploadImportExcel(type: ImportType, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const headers = new Headers();
+  if (csrfToken) {
+    headers.set("X-CSRF-Token", csrfToken);
+  }
+  const response = await fetch(
+    `${apiPrefix}/imports/${encodeURIComponent(type)}`,
+    {
+      method: "POST",
+      body: formData,
+      headers,
+      credentials: "same-origin",
+    },
+  );
+  const body = (await response.json().catch(() => ({}))) as {
+    type?: ImportType;
+    importedCount?: number;
+    error?: {
+      code?: string;
+      message?: string;
+      fields?: Record<string, string>;
+      rowErrors?: RowError[];
+    };
+  };
+  if (!response.ok) {
+    if (body.error?.code === "import_validation_failed") {
+      throw new ImportValidationError(
+        body.error.message ?? "Validation failed. No records were saved.",
+        body.error.rowErrors ?? [],
+        body.error.fields ?? {},
+      );
+    }
+    throw new ApiError(
+      response.status,
+      body.error?.code ?? "import_failed",
+      body.error?.message ?? "Failed to import Excel file",
+      body.error?.fields ?? {},
+    );
+  }
+  return {
+    type: body.type ?? type,
+    importedCount: body.importedCount ?? 0,
+  } as ImportSummary;
+}
+
+export type IdleAssetRow = {
+  id: string;
+  tag: string;
+  serial: string | null;
+  itemName: string;
+  categoryName: string;
+  locationName: string | null;
+  status: string;
+  since: string;
+  idleDays: number;
+};
+
+export type LowStockRow = {
+  itemId: string;
+  itemName: string;
+  categoryName: string;
+  unit: string;
+  locationId: string | null;
+  locationName: string | null;
+  balance: number;
+  reorderLevel: number;
+};
+
+export type PendingApprovalRow = {
+  id: string;
+  kind: "LOSS_APPROVAL";
+  label: string;
+  holderName: string;
+  lossNote: string | null;
+  lossReportedAt: string | null;
+  dhApproved: boolean;
+  opsApproved: boolean;
+};
+
+export type ExpiryRow = {
+  id: string;
+  tag: string;
+  itemName: string;
+  categoryName: string;
+  locationName: string | null;
+  status: string;
+  warrantyEnd: string | null;
+  daysRemaining: number;
+  bucket: "expired" | "7d" | "30d" | "60d" | "later";
+};
+
+export type PendingAckRow = {
+  id: string;
+  label: string;
+  quantity: number;
+  holderName: string;
+  issuedAt: string;
+  dueAt: string | null;
+  overdue: boolean;
+};
+
+export type DashboardData = {
+  scope: "all" | "department" | "own";
+  totalAssets: number;
+  assetsByStatus: Record<string, number>;
+  totalValue: number | null;
+  activeAllocations: number;
+  idleAssets: {
+    count: number;
+    thresholdDays: number;
+    items: IdleAssetRow[];
+  } | null;
+  lowStock: { count: number; items: LowStockRow[] } | null;
+  pendingLossApprovals: { count: number; items: PendingApprovalRow[] } | null;
+  pendingAcknowledgements: { count: number; items: PendingAckRow[] };
+  expiringWarranties: { count: number; days: number; items: ExpiryRow[] };
+  recentAuditLogs: Array<{
+    id: string;
+    actorName: string;
+    action: string;
+    entity: string;
+    entityId: string;
+    at: string;
+  }> | null;
+};
+
+export type HoldingLine = {
+  allocationId: string;
+  type: "ASSET" | "QUANTITY";
+  assetId: string | null;
+  tag: string | null;
+  itemName: string;
+  categoryName: string;
+  quantity: number;
+  holderType: "PERSON" | "DEPARTMENT";
+  personId: string | null;
+  employeeCode: string | null;
+  personName: string | null;
+  departmentId: string | null;
+  departmentName: string | null;
+  locationName: string | null;
+  issuedAt: string;
+  dueAt: string | null;
+  acknowledgedAt: string | null;
+  overdue: boolean;
+};
+
+export type HoldingGroup = {
+  key: string;
+  name: string;
+  personId?: string | null;
+  employeeCode?: string | null;
+  departmentId?: string | null;
+  departmentName?: string | null;
+  assetCount: number;
+  quantityTotal: number;
+  items: HoldingLine[];
+};
+
+export type StockLedgerRow = {
+  id: string;
+  itemId: string;
+  itemName: string;
+  unit: string;
+  locationId: string;
+  locationName: string;
+  type: string;
+  quantity: number;
+  reason: string | null;
+  referenceType: string | null;
+  actorName: string;
+  createdAt: string;
+};
+
+export type Paginated<T> = {
+  items: T[];
+  page: number;
+  limit: number;
+  total: number;
+};
+
+export async function getDashboard(idleDays = 30, expiryDays = 60) {
+  const query = new URLSearchParams({
+    idleDays: String(idleDays),
+    expiryDays: String(expiryDays),
+  });
+  return request<DashboardData>(`/reports/dashboard?${query}`);
+}
+
+export async function getHoldingsReport(options: {
+  groupBy: "all" | "person" | "department";
+  page?: number;
+  limit?: number;
+  search?: string;
+}) {
+  const query = new URLSearchParams({
+    groupBy: options.groupBy,
+    page: String(options.page ?? 1),
+    limit: String(options.limit ?? 20),
+  });
+  if (options.search) query.set("search", options.search);
+  return request<
+    | ({ groupBy: "all" } & Paginated<HoldingLine>)
+    | ({ groupBy: "person" | "department" } & Paginated<HoldingGroup>)
+  >(`/reports/holdings?${query}`);
+}
+
+export function getHoldingsExportUrl(search = "") {
+  const query = new URLSearchParams({ groupBy: "all" });
+  if (search) query.set("search", search);
+  return `${apiPrefix}/reports/holdings/export?${query}`;
+}
+
+export async function getIdleAssetsReport(
+  idleDays = 30,
+  page = 1,
+  search = "",
+) {
+  const query = new URLSearchParams({
+    idleDays: String(idleDays),
+    page: String(page),
+    limit: "20",
+  });
+  if (search) query.set("search", search);
+  return request<Paginated<IdleAssetRow>>(`/reports/idle-assets?${query}`);
+}
+
+export async function getLowStockReport(page = 1, search = "") {
+  const query = new URLSearchParams({ page: String(page), limit: "20" });
+  if (search) query.set("search", search);
+  return request<Paginated<LowStockRow>>(`/reports/low-stock?${query}`);
+}
+
+export async function getExpiriesReport(days = 60, page = 1, search = "") {
+  const query = new URLSearchParams({
+    days: String(days),
+    page: String(page),
+    limit: "20",
+  });
+  if (search) query.set("search", search);
+  return request<Paginated<ExpiryRow>>(`/reports/expiries?${query}`);
+}
+
+export async function getStockLedgerReport(options: {
+  page?: number;
+  search?: string;
+  type?: string;
+}) {
+  const query = new URLSearchParams({
+    page: String(options.page ?? 1),
+    limit: "20",
+  });
+  if (options.search) query.set("search", options.search);
+  if (options.type) query.set("type", options.type);
+  return request<Paginated<StockLedgerRow>>(`/reports/stock-ledger?${query}`);
+}
+
+export async function getAssetHistoryReport(assetId: string) {
+  return request<{
+    asset: {
+      id: string;
+      tag: string;
+      serial: string | null;
+      status: string;
+      itemName: string;
+      categoryName: string;
+      locationName: string | null;
+    };
+    audits: AuditRow[];
+    allocations: Array<Record<string, unknown>>;
+    components: Array<Record<string, unknown>>;
+  }>(`/reports/asset-history/${encodeURIComponent(assetId)}`);
 }

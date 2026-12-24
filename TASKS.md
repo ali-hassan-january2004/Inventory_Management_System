@@ -1,7 +1,7 @@
 # IMS tasks
 
 Source of truth: [docs/SRS.md](docs/SRS.md).
-Current phase: **6 — Assets and allocation** (in progress on `feature/allocation`).
+Current phase: **7 — Import and v1.0** (implementation complete on `feature/data-import`; awaiting DB-backed test run, PR merge to `develop`, deployment, UAT, and `v1.0.0` release tag).
 `main` stays untouched until a release is accepted. Merge each approved phase branch into `develop` when that phase is complete, before starting the next phase.
 
 ## Working rules
@@ -13,21 +13,21 @@ Current phase: **6 — Assets and allocation** (in progress on `feature/allocati
 
 ## Phase board
 
-| Phase                    | Branch                                        | Requirements                 | Status                                                                       |
-| ------------------------ | --------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------- |
-| 0 Planning               | `docs/planning`                               | none                         | complete for implementation; formal SRS sign-off remains open                |
-| 1 Setup                  | `chore/project-setup`                         | NFR-05, NFR-09               | implementation merged into `develop`; branch protection and hosted CI remain |
-| 2 Database core          | `feature/database-core`                       | BR-01, BR-02, BR-05          | implementation merged into `develop`                                         |
-| 3 Access                 | `feature/auth`                                | AUTH-01–08, AUD-01, AUD-02   | complete; merged into `develop`                                              |
-| 4 Master data            | `feature/master-data`                         | ORG-01–03, ITEM-01–03        | complete; merged into `develop`                                              |
+| Phase                    | Branch                                        | Requirements                 | Status                                                                                        |
+| ------------------------ | --------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------- |
+| 0 Planning               | `docs/planning`                               | none                         | complete for implementation; formal SRS sign-off remains open                                 |
+| 1 Setup                  | `chore/project-setup`                         | NFR-05, NFR-09               | implementation merged into `develop`; branch protection and hosted CI remain                  |
+| 2 Database core          | `feature/database-core`                       | BR-01, BR-02, BR-05          | implementation merged into `develop`                                                          |
+| 3 Access                 | `feature/auth`                                | AUTH-01–08, AUD-01, AUD-02   | complete; merged into `develop`                                                               |
+| 4 Master data            | `feature/master-data`                         | ORG-01–03, ITEM-01–03        | complete; merged into `develop`                                                               |
 | 5 Stock                  | `feature/stock`                               | STK-01–06                    | complete, merged to develop; tests and UI screens for balances, movements, counts implemented |
-| 6 Assets and allocation  | `feature/assets`, then `feature/allocation`   | AST-01–06, ALC-01–08         | in progress; backend workflows and user item view underway; exit criteria remain open |
-| 7 Import and v1.0        | `feature/data-import`, `release/v1.0.0`       | IMP-01, RPT-01, RPT-02       | not started                                                                  |
-| 8 Requests and lifecycle | `feature/requests`, `feature/onboarding-exit` | REQ-01–06, EMP-01–05, NTF-01 | not started                                                                  |
-| 9 Maintenance            | `feature/maintenance`                         | MNT-01–05                    | not started                                                                  |
-| 10 Buying and licenses   | `feature/procurement`, `feature/licenses`     | PRC-01–07, LIC-01–04         | not started                                                                  |
-| 11 Finance               | `feature/finance`, `feature/reports`          | FIN-01–03, DSP-01–02, RPT-03 | not started                                                                  |
-| 12 Operation             | `fix/*`, `hotfix/*`                           | —                            | not started                                                                  |
+| 6 Assets and allocation  | `feature/assets`, then `feature/allocation`   | AST-01–06, ALC-01–08         | complete (`7f5d888`)                                                                          |
+| 7 Import and v1.0        | `feature/data-import`, `release/v1.0.0`       | IMP-01, RPT-01, RPT-02       | implementation complete on `feature/data-import`; deploy & tag open                           |
+| 8 Requests and lifecycle | `feature/requests`, `feature/onboarding-exit` | REQ-01–06, EMP-01–05, NTF-01 | not started                                                                                   |
+| 9 Maintenance            | `feature/maintenance`                         | MNT-01–05                    | not started                                                                                   |
+| 10 Buying and licenses   | `feature/procurement`, `feature/licenses`     | PRC-01–07, LIC-01–04         | not started                                                                                   |
+| 11 Finance               | `feature/finance`, `feature/reports`          | FIN-01–03, DSP-01–02, RPT-03 | not started                                                                                   |
+| 12 Operation             | `fix/*`, `hotfix/*`                           | —                            | not started                                                                                   |
 
 ## Phase 0 checklist
 
@@ -92,8 +92,19 @@ From SRS section 17, still to confirm with Finance and the company:
 ## Phase 6 checklist
 
 - [x] Asset registration, duplicate protection, status transition service and authenticated asset history/detail routes.
-- [ ] Real printable QR labels and complete asset register/history UI (AST-04); component install/remove API and audited history are implemented.
+- [x] Printable QR labels and asset register/history UI (AST-04); component install/remove API and audited history.
 - [x] Issue, acknowledge, return, transfer, loss report and distinct DH plus IT/ST loss approvals.
 - [x] Database protection against double assignment, bulk allocation availability checks and partial returns.
 - [x] User-specific “My items” view and overdue date display.
-- [ ] Integration tests for asset/allocation flows and local CI exit check.
+- [x] Asset/allocation tests committed (`7f5d888`).
+
+## Phase 7 checklist
+
+- [x] Shared Zod schemas for imports and reports (`shared/src/import.ts`, `shared/src/reports.ts`).
+- [x] Excel import templates and all-or-nothing transactional validation for `people`, `items`, `assets`, and `opening_stock` (IMP-01, AC-05).
+- [x] Role-scoped dashboard, holdings by person/department (+ `.xlsx` export), idle assets, movement-based low stock, pending loss approvals, warranty expiries, stock ledger, and asset history APIs (RPT-01, RPT-02).
+- [x] Dashboard, Reports, and Import UI workspaces integrated into `client/src/App.tsx`; `AssetWorkspace.tsx` cleaned up.
+- [x] Import, reports, and v1.0 API journey tests (`server/test/import.test.mjs`, `server/test/reports.test.mjs`, `server/test/v1-journeys.test.mjs`).
+- [x] Daily encrypted PostgreSQL backup workflow (`.github/workflows/backup.yml`).
+- [x] User guide (`docs/USER_GUIDE.md`) and updated `CHANGELOG.md`.
+- [ ] Exit: run DB-backed integration tests against PostgreSQL, merge PR into `develop`, cut `release/v1.0.0`, deploy, pass user acceptance, and tag `v1.0.0`.

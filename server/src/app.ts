@@ -14,6 +14,8 @@ import { createMasterDataRouter } from "./modules/master-data/routes.js";
 import { createStockRouter } from "./modules/stock/routes.js";
 import { createAssetRouter } from "./modules/assets/routes.js";
 import { createAllocationRouter } from "./modules/allocation/routes.js";
+import { createImportRouter } from "./modules/import/routes.js";
+import { createReportsRouter } from "./modules/reports/routes.js";
 import {
   cloudinaryImageStorage,
   type ImageStorage,
@@ -45,6 +47,8 @@ export function createApp(
   app.use("/api/v1", createStockRouter(database));
   app.use("/api/v1", createAssetRouter(database));
   app.use("/api/v1", createAllocationRouter(database));
+  app.use("/api/v1", createImportRouter(database));
+  app.use("/api/v1/reports", createReportsRouter(database));
 
   const clientDist = clientDistPath();
   if (existsSync(clientDist)) {
