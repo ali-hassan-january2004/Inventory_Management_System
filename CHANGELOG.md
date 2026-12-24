@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 
 ## [Unreleased]
 
+### Added
+
+- Phase 8 — Requests & approvals (`REQ-01–06`, `BR-04`, `BR-10`, `AC-06`): Prisma models & migration, item/purchase requests, DH → MG routing for department heads, live stock availability, self-approval blocking, reject/cancel/reassign, purchase conversion, and fulfilment issuing.
+- Phase 8 — In-app notifications (`NTF-01`): `/api/v1/notifications` with unread counts, mark-read, mark-all-read, and event hooks across requests, onboarding, and exit.
+- Phase 8 — Onboarding kits & exit clearance (`EMP-01–05`, `BR-06`, `AC-08`): designation kits, onboarding task generation, exit clearance checklist blocking completion while items remain unresolved, pure-Node PDF 1.4 clearance certificate export, and daily `/api/v1/jobs/daily` login disable job.
+- Phase 8 — Client workspaces for Requests, Notifications (with unread badge), and Onboarding & exit, plus unit/integration tests (`requests.test.mjs`, `lifecycle.test.mjs`).
+
 ## [1.0.0-rc.1] - 2026-12-23
 
 ### Added

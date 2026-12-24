@@ -943,3 +943,265 @@ export async function getAssetHistoryReport(assetId: string) {
     components: Array<Record<string, unknown>>;
   }>(`/reports/asset-history/${encodeURIComponent(assetId)}`);
 }
+
+// Phase 8: Requests, Notifications, Onboarding & Exit
+
+export type RequestRow = {
+  id: string;
+  number: string;
+  type: "ITEM" | "PURCHASE" | "LOSS" | "DISPOSAL";
+  status:
+    | "SUBMITTED"
+    | "APPROVED"
+    | "REJECTED"
+    | "CANCELLED"
+    | "AWAITING_PURCHASE"
+    | "FULFILLED";
+  reason: string;
+  assignedApproverRole: string | null;
+  sourceTag: string | null;
+  createdAt: string;
+  updatedAt: string;
+  requester: { id: string; name: string; employeeCode: string };
+  department: { id: string; name: string } | null;
+  lines: Array<{
+    id: string;
+    itemId: string;
+    quantity: number;
+    fulfilledQuantity: number;
+    availableStock: number;
+    item: {
+      id: string;
+      name: string;
+      unit: string;
+      category: {
+        name: string;
+        trackingType: "ASSET" | "QUANTITY";
+        ownerRole: { code: string };
+      };
+    };
+  }>;
+  approvals: Array<{
+    id: string;
+    step: number;
+    role: string;
+    decision: string;
+    comment: string | null;
+    decidedAt: string | null;
+    approver: { id: string; person: { name: string } } | null;
+  }>;
+};
+
+export async function listRequests(
+  view: "mine" | "approvals" | "fulfilment" | "all",
+  page = 1,
+  search = "",
+) {
+  const query = new URLSearchParams({
+    view,
+    page: String(page),
+    limit: "20",
+  });
+  if (search) query.set("search", search);
+  return request<Paginated<RequestRow>>(`/requests?${query}`);
+}
+
+export async function createRequestApi(input: {
+  type?: "ITEM" | "PURCHASE";
+  reason: string;
+  lines: Array<{ itemId: string; quantity: number }>;
+}) {
+  return request<{ request: RequestRow }>("/requests", {
+    ...jsonBody(input),
+    method: "POST",
+  });
+}
+
+export async function approveRequestApi(id: string, comment?: string) {
+  return request<{ request: RequestRow }>(`/requests/${id}/approve`, {
+    ...jsonBody({ comment }),
+    method: "POST",
+  });
+}
+
+export async function rejectRequestApi(id: string, comment: string) {
+  return request<{ request: RequestRow }>(`/requests/${id}/reject`, {
+    ...jsonBody({ comment }),
+    method: "POST",
+  });
+}
+
+export async function cancelRequestApi(id: string, comment?: string) {
+  return request<{ request: RequestRow }>(`/requests/${id}/cancel`, {
+    ...jsonBody({ comment }),
+    method: "POST",
+  });
+}
+
+export async function fulfilRequestApi(id: string) {
+  return request<{ request: RequestRow }>(`/requests/${id}/fulfil`, {
+    ...jsonBody({}),
+    method: "POST",
+  });
+}
+
+export async function convertRequestToPurchaseApi(
+  id: string,
+  comment?: string,
+) {
+  return request<{ purchaseRequest: RequestRow }>(
+    `/requests/${id}/convert-to-purchase`,
+    {
+      ...jsonBody({ comment }),
+      method: "POST",
+    },
+  );
+}
+
+export type NotificationRow = {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  entity: string | null;
+  entityId: string | null;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export async function listNotifications(unreadOnly = false, page = 1) {
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: "30",
+    unreadOnly: String(unreadOnly),
+  });
+  return request<Paginated<NotificationRow> & { unreadCount: number }>(
+    `/notifications?${query}`,
+  );
+}
+
+export async function markNotificationReadApi(id: string) {
+  return request<{ notification: NotificationRow }>(
+    `/notifications/${encodeURIComponent(id)}/read`,
+    { ...jsonBody({}), method: "POST" },
+  );
+}
+
+export async function markAllNotificationsReadApi() {
+  return request<{ updatedCount: number }>("/notifications/read-all", {
+    ...jsonBody({}),
+    method: "POST",
+  });
+}
+
+export type DesignationKitRow = {
+  id: string;
+  designation: string;
+  description: string | null;
+  isActive: boolean;
+  lines: Array<{
+    id: string;
+    itemId: string;
+    quantity: number;
+    item: { id: string; name: string; unit: string };
+  }>;
+};
+
+export async function listKits() {
+  return request<{ items: DesignationKitRow[] }>("/kits");
+}
+
+export async function createKitApi(input: {
+  designation: string;
+  description?: string;
+  lines: Array<{ itemId: string; quantity: number }>;
+}) {
+  return request<{ kit: DesignationKitRow }>("/kits", {
+    ...jsonBody(input),
+    method: "POST",
+  });
+}
+
+export async function onboardPersonApi(personId: string, kitId?: string) {
+  return request<{
+    kit: { id: string; designation: string };
+    request: RequestRow;
+  }>(`/people/${encodeURIComponent(personId)}/onboard`, {
+    ...jsonBody(kitId ? { kitId } : {}),
+    method: "POST",
+  });
+}
+
+export async function startExitApi(
+  personId: string,
+  exitDate: string,
+  notes?: string,
+) {
+  return request<{
+    clearance: { id: string; status: string; exitDate: string };
+  }>(`/people/${encodeURIComponent(personId)}/exit`, {
+    ...jsonBody({ exitDate, notes }),
+    method: "POST",
+  });
+}
+
+export type ClearanceDetails = {
+  person: {
+    id: string;
+    employeeCode: string;
+    name: string;
+    designation: string | null;
+    departmentName: string | null;
+    status: string;
+    endDate: string | null;
+    userStatus: string | null;
+  };
+  clearance: {
+    id: string;
+    exitDate: string;
+    status: "PENDING" | "COMPLETED";
+    notes: string | null;
+    completedAt: string | null;
+    loginDisabledAt: string | null;
+  } | null;
+  unresolvedAssets: Array<{
+    allocationId: string;
+    assetId: string;
+    tag: string;
+    itemName: string;
+    quantity: number;
+    status: string;
+  }>;
+  unresolvedQuantities: Array<{
+    allocationId: string;
+    itemId: string;
+    itemName: string;
+    quantity: number;
+    status: string;
+  }>;
+  licenses: Array<{ id: string; name: string; status: string }>;
+  resolvedItems: Array<{
+    allocationId: string;
+    label: string;
+    quantity: number;
+    resolution: string;
+  }>;
+  canComplete: boolean;
+};
+
+export async function getClearanceApi(personId: string) {
+  return request<ClearanceDetails>(
+    `/people/${encodeURIComponent(personId)}/clearance`,
+  );
+}
+
+export async function completeClearanceApi(personId: string, notes?: string) {
+  return request<{ clearance: { id: string; status: string } }>(
+    `/people/${encodeURIComponent(personId)}/clearance/complete`,
+    { ...jsonBody({ notes }), method: "POST" },
+  );
+}
+
+export function getClearancePdfUrl(personId: string) {
+  return `${apiPrefix}/people/${encodeURIComponent(personId)}/clearance/pdf`;
+}

@@ -5,6 +5,7 @@ import {
   createUser,
   getCurrentUser,
   listAudit,
+  listNotifications,
   listUsers,
   resetUserPassword,
   signIn,
@@ -25,6 +26,9 @@ import { AllocationWorkspace } from "./features/allocation/AllocationWorkspace";
 import { Dashboard } from "./features/dashboard/Dashboard";
 import { ImportWorkspace } from "./features/import/ImportWorkspace";
 import { ReportsWorkspace } from "./features/reports/ReportsWorkspace";
+import { RequestsWorkspace } from "./features/requests/RequestsWorkspace";
+import { NotificationsWorkspace } from "./features/notifications/NotificationsWorkspace";
+import { LifecycleWorkspace } from "./features/lifecycle/LifecycleWorkspace";
 
 export function App() {
   const [user, setUser] = useState<AuthUser>();
@@ -89,6 +93,10 @@ function Workspace({
   const canImport = user.roles.some((role) =>
     ["SA", "HR", "IT", "ST"].includes(role.code),
   );
+  const canLifecycle = user.roles.some((role) =>
+    ["SA", "HR", "IT", "ST", "DH", "MG", "AU"].includes(role.code),
+  );
+  const [unreadCount, setUnreadCount] = useState(0);
   const [view, setView] = useState<
     | "home"
     | "users"
@@ -102,9 +110,17 @@ function Workspace({
     | "asset-detail"
     | "reports"
     | "import"
+    | "requests"
+    | "notifications"
+    | "lifecycle"
   >(() =>
     window.location.pathname.startsWith("/assets/") ? "asset-detail" : "home",
   );
+  useEffect(() => {
+    listNotifications(true)
+      .then((res) => setUnreadCount(res.unreadCount))
+      .catch(() => {});
+  }, []);
   const isAdmin = user.roles.some((role) => role.code === "SA");
   const canAudit = isAdmin || user.roles.some((role) => role.code === "AU");
   const initials = user.name
@@ -193,6 +209,28 @@ function Workspace({
             My items
           </NavButton>
           <NavButton
+            active={view === "requests"}
+            onClick={() => setView("requests")}
+          >
+            Requests
+          </NavButton>
+          <NavButton
+            active={view === "notifications"}
+            onClick={() => setView("notifications")}
+          >
+            {unreadCount > 0
+              ? `Notifications (${unreadCount})`
+              : "Notifications"}
+          </NavButton>
+          {canLifecycle && (
+            <NavButton
+              active={view === "lifecycle"}
+              onClick={() => setView("lifecycle")}
+            >
+              Onboarding & exit
+            </NavButton>
+          )}
+          <NavButton
             active={view === "reports"}
             onClick={() => setView("reports")}
           >
@@ -237,6 +275,13 @@ function Workspace({
             <Dashboard user={user} onNavigate={(next) => setView(next)} />
           )}
           {view === "reports" && <ReportsWorkspace user={user} />}
+          {view === "requests" && <RequestsWorkspace user={user} />}
+          {view === "notifications" && (
+            <NotificationsWorkspace onUnreadChange={setUnreadCount} />
+          )}
+          {view === "lifecycle" && canLifecycle && (
+            <LifecycleWorkspace user={user} />
+          )}
           {view === "import" && canImport && <ImportWorkspace user={user} />}
           {view === "stock" && isStore && <StockWorkspace />}
           {view === "my-items" && <MyItems />}
