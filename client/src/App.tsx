@@ -29,6 +29,7 @@ import { ReportsWorkspace } from "./features/reports/ReportsWorkspace";
 import { RequestsWorkspace } from "./features/requests/RequestsWorkspace";
 import { NotificationsWorkspace } from "./features/notifications/NotificationsWorkspace";
 import { LifecycleWorkspace } from "./features/lifecycle/LifecycleWorkspace";
+import { MaintenanceWorkspace } from "./features/maintenance/MaintenanceWorkspace";
 
 export function App() {
   const [user, setUser] = useState<AuthUser>();
@@ -113,6 +114,7 @@ function Workspace({
     | "requests"
     | "notifications"
     | "lifecycle"
+    | "maintenance"
   >(() =>
     window.location.pathname.startsWith("/assets/") ? "asset-detail" : "home",
   );
@@ -231,6 +233,12 @@ function Workspace({
             </NavButton>
           )}
           <NavButton
+            active={view === "maintenance"}
+            onClick={() => setView("maintenance")}
+          >
+            Maintenance & Repairs
+          </NavButton>
+          <NavButton
             active={view === "reports"}
             onClick={() => setView("reports")}
           >
@@ -281,6 +289,9 @@ function Workspace({
           )}
           {view === "lifecycle" && canLifecycle && (
             <LifecycleWorkspace user={user} />
+          )}
+          {view === "maintenance" && (
+            <MaintenanceWorkspace />
           )}
           {view === "import" && canImport && <ImportWorkspace user={user} />}
           {view === "stock" && isStore && <StockWorkspace />}

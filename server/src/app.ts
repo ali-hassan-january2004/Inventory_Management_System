@@ -19,6 +19,7 @@ import { createReportsRouter } from "./modules/reports/routes.js";
 import { createRequestsRouter } from "./modules/requests/routes.js";
 import { createNotificationsRouter } from "./modules/notifications/routes.js";
 import { createLifecycleRouter } from "./modules/lifecycle/routes.js";
+import { createMaintenanceRouter } from "./modules/maintenance/routes.js";
 import {
   cloudinaryImageStorage,
   type ImageStorage,
@@ -54,6 +55,7 @@ export function createApp(
   app.use("/api/v1/reports", createReportsRouter(database));
   app.use("/api/v1/requests", createRequestsRouter(database));
   app.use("/api/v1/notifications", createNotificationsRouter(database));
+  app.use("/api/v1/maintenance", createMaintenanceRouter(database));
   app.use("/api/v1", createLifecycleRouter(database));
 
   const clientDist = clientDistPath();

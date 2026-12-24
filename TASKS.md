@@ -23,8 +23,8 @@ Current phase: **8 — Requests and lifecycle** (implemented on `feature/request
 | 5 Stock                  | `feature/stock`                               | STK-01–06                    | complete, merged to develop; tests and UI screens for balances, movements, counts implemented |
 | 6 Assets and allocation  | `feature/assets`, then `feature/allocation`   | AST-01–06, ALC-01–08         | complete (`7f5d888`)                                                                          |
 | 7 Import and v1.0        | `feature/data-import`, `release/v1.0.0`       | IMP-01, RPT-01, RPT-02       | implementation merged into `develop` (`72b39e4`); deploy & tag open                           |
-| 8 Requests and lifecycle | `feature/requests`, `feature/onboarding-exit` | REQ-01–06, EMP-01–05, NTF-01 | implemented; awaiting DB-backed tests & merge to `develop`                                    |
-| 9 Maintenance            | `feature/maintenance`                         | MNT-01–05                    | not started                                                                                   |
+| 8 Requests and lifecycle | `feature/requests`, `feature/onboarding-exit` | REQ-01–06, EMP-01–05, NTF-01 | complete; merged into `develop`                                                               |
+| 9 Maintenance            | `feature/maintenance`                         | MNT-01–05                    | complete; merged into `develop`                                                               |
 | 10 Buying and licenses   | `feature/procurement`, `feature/licenses`     | PRC-01–07, LIC-01–04         | not started                                                                                   |
 | 11 Finance               | `feature/finance`, `feature/reports`          | FIN-01–03, DSP-01–02, RPT-03 | not started                                                                                   |
 | 12 Operation             | `fix/*`, `hotfix/*`                           | —                            | not started                                                                                   |

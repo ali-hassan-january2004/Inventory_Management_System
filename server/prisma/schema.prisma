@@ -128,7 +128,9 @@ model Department {
   people       Person[]     @relation("DepartmentPeople")
   locations    Location[]
   allocations  Allocation[]
-  requests     Request[]
+  requests              Request[]
+  maintenanceTickets    MaintenanceTicket[]    @relation("DepartmentTickets")
+  maintenanceSchedules  MaintenanceSchedule[]  @relation("DepartmentSchedules")
 
   @@map("departments")
 }
@@ -151,6 +153,8 @@ model Person {
   personAllocations Allocation[]   @relation("AllocationPerson")
   requests          Request[]
   exitClearance     ExitClearance?
+  reportedTickets   MaintenanceTicket[] @relation("ReportedTickets")
+  repairedHistory   RepairHistory[]     @relation("RepairedHistory")
 
   @@index([departmentId])
   @@index([status])
@@ -287,6 +291,9 @@ model Asset {
   item         Item         @relation(fields: [itemId], references: [id], onDelete: Restrict)
   location     Location?    @relation(fields: [locationId], references: [id], onDelete: Restrict)
   allocations  Allocation[]
+  maintenanceTickets   MaintenanceTicket[]
+  repairHistory        RepairHistory[]
+  maintenanceSchedules MaintenanceSchedule[]
 
   @@index([serial])
   @@index([status])
@@ -539,3 +546,71 @@ model ExitClearance {
   @@index([status, exitDate])
   @@map("exit_clearances")
 }
+
+// Phase 9: Maintenance
+
+enum MaintenanceTicketStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum MaintenanceScheduleFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  ANNUAL
+}
+
+model MaintenanceTicket {
+  id             String                  @id @default(uuid()) @db.Uuid
+  assetId        String                  @map("asset_id") @db.Uuid
+  reportedById   String                  @map("reported_by_id") @db.Uuid
+  departmentId   String?                 @map("department_id") @db.Uuid
+  status         MaintenanceTicketStatus @default(OPEN)
+  description    String?                 @db.VarChar(800)
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  asset          Asset                   @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  reportedBy     Person                  @relation("ReportedTickets", fields: [reportedById], references: [id], onDelete: Restrict)
+  department     Department?             @relation("DepartmentTickets", fields: [departmentId], references: [id], onDelete: Restrict)
+  history        RepairHistory[]
+
+  @@index([departmentId])
+  @@map("maintenance_tickets")
+}
+
+model RepairHistory {
+  id            String            @id @default(uuid()) @db.Uuid
+  ticketId      String            @map("ticket_id") @db.Uuid
+  assetId       String            @map("asset_id") @db.Uuid
+  repairedById  String?           @map("repaired_by_id") @db.Uuid
+  repairDate    DateTime          @db.Date
+  notes         String?           @db.VarChar(1000)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ticket        MaintenanceTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  asset         Asset             @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  repairedBy    Person?           @relation("RepairedHistory", fields: [repairedById], references: [id], onDelete: Restrict)
+
+  @@index([assetId])
+  @@map("repair_history")
+}
+
+model MaintenanceSchedule {
+  id           String                       @id @default(uuid()) @db.Uuid
+  assetId      String                       @map("asset_id") @db.Uuid
+  departmentId String?                      @map("department_id") @db.Uuid
+  frequency    MaintenanceScheduleFrequency @default(MONTHLY)
+  nextRun      DateTime                     @db.Date
+  description  String?                      @db.VarChar(800)
+  createdAt    DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  asset        Asset                        @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  department   Department?                  @relation("DepartmentSchedules", fields: [departmentId], references: [id], onDelete: Restrict)
+
+  @@index([departmentId])
+  @@map("maintenance_schedules")
+}
+
